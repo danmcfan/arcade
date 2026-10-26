@@ -127,64 +127,54 @@ describe("formationPos", () => {
 });
 
 describe("difficulty", () => {
-  test("pins every knob at stages 1, 5, 6, 10 and 15", () => {
-    expect([1, 5, 6, 10, 15].map((s) => difficulty(s))).toEqual([
-      {
-        diveInterval: 150,
-        diversPerDive: 1,
-        shotsPerDive: 1,
-        entryShotChance: 0.08,
-        entryShots: 1,
-        diveSpeed: 2,
-        shotDrift: 1,
-      },
-      {
-        diveInterval: 50,
-        diversPerDive: 4,
-        shotsPerDive: 4,
-        entryShotChance: 0.24,
-        entryShots: 2,
-        diveSpeed: 2,
-        shotDrift: 1,
-      },
-      {
-        diveInterval: 40,
-        diversPerDive: 4,
-        shotsPerDive: 4,
-        entryShotChance: 0.25,
-        entryShots: 2,
-        diveSpeed: 2.1,
-        shotDrift: 1.1,
-      },
-      {
-        diveInterval: 40,
-        diversPerDive: 4,
-        shotsPerDive: 4,
-        entryShotChance: 0.25,
-        entryShots: 2,
-        diveSpeed: 2.5,
-        shotDrift: 1.5,
-      },
-      {
-        diveInterval: 40,
-        diversPerDive: 4,
-        shotsPerDive: 4,
-        entryShotChance: 0.25,
-        entryShots: 2,
-        diveSpeed: 2.5,
-        shotDrift: 1.5,
-      },
-    ]);
+  test("pins every knob, stage by stage", () => {
+    // stage: diveInterval, diversPerDive, maxDiving, shotsPerDive, escortShots, entryShotChance, entryShots, shotDrift
+    const table: [number, number, number, number, number, number, number, number, number][] = [
+      [1, 180, 1, 2, 1, 0, 0, 1, 0.5],
+      [2, 170, 1, 2, 1, 0, 0.05, 1, 0.5556],
+      [3, 160, 1, 2, 1, 0, 0.07, 1, 0.6111],
+      [4, 150, 1, 2, 1, 0, 0.09, 1, 0.6667],
+      [5, 140, 2, 3, 1, 0, 0.11, 1, 0.7222],
+      [6, 130, 2, 3, 2, 0, 0.13, 1, 0.7778],
+      [7, 120, 2, 3, 2, 0, 0.15, 1, 0.8333],
+      [8, 110, 2, 3, 2, 1, 0.15, 2, 0.8889],
+      [9, 100, 3, 4, 2, 1, 0.15, 2, 0.9444],
+      [10, 90, 3, 4, 2, 1, 0.15, 2, 1],
+      [11, 80, 3, 4, 3, 1, 0.15, 2, 1],
+      [13, 75, 3, 5, 3, 1, 0.15, 2, 1],
+      [20, 75, 3, 5, 3, 1, 0.15, 2, 1],
+    ];
+    for (const [
+      stage,
+      diveInterval,
+      diversPerDive,
+      maxDiving,
+      shotsPerDive,
+      escortShots,
+      chance,
+      entryShots,
+      drift,
+    ] of table) {
+      const d = difficulty(stage);
+      expect({ stage, diveInterval: d.diveInterval, diversPerDive: d.diversPerDive, maxDiving: d.maxDiving }).toEqual({
+        stage,
+        diveInterval,
+        diversPerDive,
+        maxDiving,
+      });
+      expect({ stage, shotsPerDive: d.shotsPerDive, escortShots: d.escortShots, entryShots: d.entryShots }).toEqual({
+        stage,
+        shotsPerDive,
+        escortShots,
+        entryShots,
+      });
+      expect(d.entryShotChance).toBeCloseTo(chance, 6);
+      expect(d.shotDrift).toBeCloseTo(drift, 3);
+    }
   });
 
-  test("each stage dives more often, sends more divers and drops more shots", () => {
-    for (let s = 1; s < 4; s++) {
-      const now = difficulty(s);
-      const next = difficulty(s + 1);
-      expect(next.diveInterval).toBeLessThan(now.diveInterval);
-      expect(next.diversPerDive).toBeGreaterThan(now.diversPerDive);
-      expect(next.shotsPerDive).toBeGreaterThan(now.shotsPerDive);
-    }
+  test("divers fly faster from stage 6 to 10", () => {
+    expect([1, 5, 6, 10, 15].map((s) => difficulty(s).diveSpeed)).toEqual([2, 2, 2.1, 2.5, 2.5]);
   });
 
   test("never gets easier on later stages", () => {
@@ -193,9 +183,11 @@ describe("difficulty", () => {
       const next = difficulty(s + 1);
       expect(next.diveInterval).toBeLessThanOrEqual(now.diveInterval);
       expect(next.diversPerDive).toBeGreaterThanOrEqual(now.diversPerDive);
+      expect(next.maxDiving).toBeGreaterThanOrEqual(now.maxDiving);
       expect(next.entryShotChance).toBeGreaterThanOrEqual(now.entryShotChance);
       expect(next.entryShots).toBeGreaterThanOrEqual(now.entryShots);
       expect(next.shotsPerDive).toBeGreaterThanOrEqual(now.shotsPerDive);
+      expect(next.escortShots).toBeGreaterThanOrEqual(now.escortShots);
       expect(next.diveSpeed).toBeGreaterThanOrEqual(now.diveSpeed);
       expect(next.shotDrift).toBeGreaterThanOrEqual(now.shotDrift);
     }

@@ -241,6 +241,8 @@ export const captiveHalfSize = 12;
 /** Ticks after a dive starts before its first shot, and between its shots. */
 export const firstShotDelay = 18;
 export const shotSpacing = 14;
+/** A diver holds its shots until it is this far down, past its loop over the formation. */
+export const diveShotMinY = 110;
 /** An enemy stops shooting once it is within this many pixels of the firefly's row. */
 export const shotCutoffMargin = 48;
 /** How far below an enemy's centre its shot appears. */
@@ -335,8 +337,12 @@ export interface Difficulty {
   diveInterval: number;
   /** Enemies that break off together in each dive. */
   diversPerDive: number;
+  /** The most enemies diving at once, escorts aside: no dive starts while this many are out. */
+  maxDiving: number;
   /** Shots each diving enemy drops. */
   shotsPerDive: number;
+  /** Shots each of a diving Owl's escorts drops. */
+  escortShots: number;
   /** The chance an enemy flying in at the stage start fires at the firefly. */
   entryShotChance: number;
   /** The most shots such an enemy fires on its way in (1 up to this many). */
@@ -347,40 +353,57 @@ export interface Difficulty {
   shotDrift: number;
 }
 
-const firstDiveInterval = 150;
-const diveIntervalStep = 25;
-const minDiveInterval = 40;
-const firstDiversPerDive = 1;
-const maxDiversPerDive = 4;
-const firstShotsPerDive = 1;
-const maxShotsPerDive = 4;
-const firstEntryShotChance = 0.08;
-const entryShotChanceStep = 0.04;
-const maxEntryShotChance = 0.25;
-const firstEntryShots = 1;
-const maxEntryShots = 2;
-/** Dive speed and shot drift grow by these fractions each stage after `lastFlatStage`, up to `lastHarderStage`. */
+const firstDiveInterval = 180;
+const diveIntervalStep = 10;
+const minDiveInterval = 75;
+/** Stages 1-4 are gentle: one diver at a time. Two divers from stage 5. */
+const lastGentleStage = 4;
+/** Divers drop a second shot from this stage, a step after the second diver. */
+const twoShotsFromStage = 6;
+/** Escorts fire from this stage, a step after the second shot (stage 7 is a Challenging Stage). */
+const escortsFireFromStage = 8;
+/** From this stage a dive sends 3 enemies. */
+const threeDiversFromStage = 9;
+const firstMaxDiving = 2;
+const maxDivingEvery = 4;
+const maxMaxDiving = 5;
+/** Two shots a diver drops from `twoShotsFromStage` up to stage `lastTwoShotStage`; then `maxShotsPerDive`. */
+const lastTwoShotStage = 10;
+const maxShotsPerDive = 3;
+const firstEntryShotChance = 0.03;
+const entryShotChanceStep = 0.02;
+const maxEntryShotChance = 0.15;
+/** Entering enemies fire 1 shot until this stage, then up to 2. Stage 1's fly-in never fires. */
+const twoEntryShotsFromStage = 8;
+/** Shots aim at `firstShotDrift` px per tick on stage 1, rising evenly to `shotMaxDrift` by `lastHarderStage`. */
+const firstShotDrift = 0.5;
+/** Dive speed grows by this fraction each stage after `lastFlatStage`, up to `lastHarderStage`. */
 const lastFlatStage = 5;
 const lastHarderStage = 10;
 const diveSpeedGrowth = 0.05;
-const shotDriftGrowth = 0.1;
 
 /**
- * Stage `stage` (1 is the first): each one dives more often, with more divers
- * and more shots, up to a cap. From stage 6 to 10 divers also fly faster and
- * shots aim harder; from stage 10 on every stage is the same.
+ * Stage `stage` (1 is the first). Stages 1-4 send one diver at a time with one
+ * shot; stage 5 sends two divers, stage 6 gives them two shots, escorts fire
+ * from stage 8, and from stage 9 three divers. Dives come more often and more
+ * may be out at once every few stages; shots aim harder up to stage 10 and
+ * divers fly faster from 6 to 10.
  */
 export function difficulty(stage: number): Difficulty {
   const n = stage - 1;
+  const gentle = stage <= lastGentleStage;
   const late = Math.max(0, Math.min(lastHarderStage, stage) - lastFlatStage);
+  const aimGrowth = Math.min(1, n / (lastHarderStage - 1));
   return {
     diveInterval: Math.max(minDiveInterval, firstDiveInterval - n * diveIntervalStep),
-    diversPerDive: Math.min(maxDiversPerDive, firstDiversPerDive + n),
-    shotsPerDive: Math.min(maxShotsPerDive, firstShotsPerDive + n),
-    entryShotChance: Math.min(maxEntryShotChance, firstEntryShotChance + n * entryShotChanceStep),
-    entryShots: Math.min(maxEntryShots, firstEntryShots + n),
+    diversPerDive: gentle ? 1 : stage < threeDiversFromStage ? 2 : 3,
+    maxDiving: Math.min(maxMaxDiving, firstMaxDiving + Math.floor(n / maxDivingEvery)),
+    shotsPerDive: stage < twoShotsFromStage ? 1 : stage <= lastTwoShotStage ? 2 : maxShotsPerDive,
+    escortShots: stage < escortsFireFromStage ? 0 : 1,
+    entryShotChance: stage === 1 ? 0 : Math.min(maxEntryShotChance, firstEntryShotChance + n * entryShotChanceStep),
+    entryShots: stage < twoEntryShotsFromStage ? 1 : 2,
     diveSpeed: enemySpeed * (1 + diveSpeedGrowth * late),
-    shotDrift: shotMaxDrift * (1 + shotDriftGrowth * late),
+    shotDrift: firstShotDrift + (shotMaxDrift - firstShotDrift) * aimGrowth,
   };
 }
 
@@ -423,8 +446,9 @@ export function challengeIndex(stage: number): number {
 /** A Challenging Stage flies `challengeWaves` waves of `challengeWaveSize` past the firefly. */
 export const challengeWaves = 5;
 export const challengeWaveSize = 8;
-/** Ticks between two waves of a Challenging Stage setting off, and between two enemies of a wave. */
-export const challengeWaveGap = 160;
+/** Ticks between a Challenging Stage group's first pair finishing its flight and the next group setting off. */
+export const challengeGroupGap = 30;
+/** Ticks between two pairs of a Challenging Stage group setting off. */
 export const challengeSpacing = 8;
 /** Points per hit in the tally after a Challenging Stage. */
 const tallyHitPoints = 100;

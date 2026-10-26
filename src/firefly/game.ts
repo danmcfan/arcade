@@ -22,7 +22,7 @@ import {
   badgesShown,
   challengeIndex,
   challengeSpacing,
-  challengeWaveGap,
+  challengeGroupGap,
   challengeWaveSize,
   challengeWaves,
   isChallengingStage,
@@ -40,6 +40,7 @@ import {
   captiveOffset,
   captivePoints,
   captivePullSpeed,
+  diveShotMinY,
   diveWeight,
   difficulty,
   dockSpeed,
@@ -224,36 +225,122 @@ function waveEnemy(slot: Slot, curve: Omit<BezierConfig, "p3">, wait: number): E
   return e;
 }
 
+/** Where each entry curve starts, off the field: the Challenging Stage's groups fly in from the same places. */
+export function entryOrigins(): Record<EntryCurve, Vec> {
+  const { topCentre, lowerLeft, lowerRight, topRight, topLeft } = entryCurves;
+  return {
+    topCentre: topCentre.curve.p0,
+    lowerLeft: lowerLeft.curve.p0,
+    lowerRight: lowerRight.curve.p0,
+    topRight: topRight.curve.p0,
+    topLeft: topLeft.curve.p0,
+  };
+}
+
+/** The four compass points of a circle, clockwise on the screen (y points down): right, bottom, left, top. */
+const compass: readonly Vec[] = [
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+  { x: 0, y: -1 },
+];
+/** How far a quarter circle's control points sit from its ends, as a fraction of the radius. */
+const quarterK = 0.5523;
+
 /**
- * The Challenging Stage flight paths, one per wave: each flies in, loops
- * through the field and out off an edge, never stopping. The second of each
- * pair flies the mirror image.
+ * A full loop of radius `r` about `c`, from compass point `from` (0 right, 1
+ * bottom, 2 left, 3 top) back to it, turning clockwise on the screen
+ * (`turn` 1) or anticlockwise (-1). Four quarter-circle curves.
  */
-const challengePaths: readonly Path[] = [
-  [
-    { p0: { x: 96, y: -16 }, p1: { x: 96, y: 150 }, p2: { x: 16, y: 190 }, p3: { x: 40, y: 120 } },
-    { p0: { x: 40, y: 120 }, p1: { x: 64, y: 50 }, p2: { x: 160, y: 40 }, p3: { x: 240, y: -16 } },
+function loop(c: Vec, r: number, from: number, turn: 1 | -1): Path {
+  const at = (i: number): Vec => {
+    const d = compass[(((from + turn * i) % 4) + 4) % 4] ?? { x: 0, y: 0 };
+    return { x: c.x + d.x * r, y: c.y + d.y * r };
+  };
+  // The heading at a point of the loop: a quarter turn on from its radius.
+  const ahead = (p: Vec): Vec => ({ x: (-(p.y - c.y) / r) * turn, y: ((p.x - c.x) / r) * turn });
+  const k = quarterK * r;
+  return [0, 1, 2, 3].map((i) => {
+    const p0 = at(i);
+    const p3 = at(i + 1);
+    const h0 = ahead(p0);
+    const h3 = ahead(p3);
+    return { p0, p1: { x: p0.x + h0.x * k, y: p0.y + h0.y * k }, p2: { x: p3.x - h3.x * k, y: p3.y - h3.y * k }, p3 };
+  });
+}
+
+/** The radius of a Challenging Stage loop. */
+const challengeLoopRadius = 28;
+/** Off the far edge, where a Challenging Stage group leaves the field for good. */
+const exitMargin = 32;
+
+/**
+ * A Challenging Stage group's path: Galaga-style, it flies in from an entry
+ * origin, loops once through the middle of the screen and swoops off the far
+ * edge. `beside` is where the second of each pair flies, `entryPairOffset` px off.
+ */
+interface ChallengeGroup {
+  path: Path;
+  beside: Vec;
+}
+
+/** Down from the top centre, an anticlockwise loop at y 122-178, out off the right edge. */
+const fromTopCentre: ChallengeGroup = {
+  path: [
+    { p0: { x: 96, y: -16 }, p1: { x: 96, y: 40 }, p2: { x: 96, y: 100 }, p3: { x: 96, y: 150 } },
+    ...loop({ x: 96 + challengeLoopRadius, y: 150 }, challengeLoopRadius, 2, -1),
+    {
+      p0: { x: 96, y: 150 },
+      p1: { x: 96, y: 200 },
+      p2: { x: 180, y: 230 },
+      p3: { x: fieldWidth + exitMargin, y: 190 },
+    },
   ],
-  [
-    { p0: { x: -16, y: 230 }, p1: { x: 80, y: 250 }, p2: { x: 150, y: 160 }, p3: { x: 112, y: 100 } },
-    { p0: { x: 112, y: 100 }, p1: { x: 74, y: 40 }, p2: { x: 20, y: 60 }, p3: { x: -16, y: -16 } },
+  beside: { x: 1, y: 0 },
+};
+
+/** In low from the left, a climbing loop at y 134-190, out off the right edge. */
+const fromLowerLeft: ChallengeGroup = {
+  path: [
+    { p0: { x: -16, y: 230 }, p1: { x: 30, y: 230 }, p2: { x: 70, y: 190 }, p3: { x: 112, y: 190 } },
+    ...loop({ x: 112, y: 190 - challengeLoopRadius }, challengeLoopRadius, 1, -1),
+    {
+      p0: { x: 112, y: 190 },
+      p1: { x: 160, y: 190 },
+      p2: { x: 200, y: 130 },
+      p3: { x: fieldWidth + exitMargin, y: 110 },
+    },
   ],
-  [
-    { p0: { x: -16, y: 80 }, p1: { x: 80, y: 80 }, p2: { x: 140, y: 200 }, p3: { x: 112, y: 200 } },
-    { p0: { x: 112, y: 200 }, p1: { x: 70, y: 200 }, p2: { x: 70, y: 120 }, p3: { x: 112, y: 120 } },
-    { p0: { x: 112, y: 120 }, p1: { x: 170, y: 120 }, p2: { x: 200, y: 60 }, p3: { x: 240, y: 40 } },
+  beside: { x: 0, y: 1 },
+};
+
+/** Down from the top right, a clockwise loop at y 112-168, out off the left edge. */
+const fromTopRight: ChallengeGroup = {
+  path: [
+    { p0: { x: 176, y: -16 }, p1: { x: 176, y: 40 }, p2: { x: 176, y: 100 }, p3: { x: 176, y: 140 } },
+    ...loop({ x: 176 - challengeLoopRadius, y: 140 }, challengeLoopRadius, 0, 1),
+    { p0: { x: 176, y: 140 }, p1: { x: 176, y: 190 }, p2: { x: 80, y: 230 }, p3: { x: -exitMargin, y: 190 } },
   ],
-  [
-    { p0: { x: 60, y: -16 }, p1: { x: 60, y: 100 }, p2: { x: 180, y: 60 }, p3: { x: 180, y: 140 } },
-    { p0: { x: 180, y: 140 }, p1: { x: 180, y: 220 }, p2: { x: 40, y: 200 }, p3: { x: -16, y: 230 } },
-  ],
-  [
-    { p0: { x: 240, y: 140 }, p1: { x: 140, y: 140 }, p2: { x: 140, y: 40 }, p3: { x: 80, y: 60 } },
-    { p0: { x: 80, y: 60 }, p1: { x: 20, y: 80 }, p2: { x: 40, y: 180 }, p3: { x: -16, y: 200 } },
-  ],
+  beside: { x: 1, y: 0 },
+};
+
+const mirrorPath = (path: Path): Path =>
+  path.map((c) => ({ p0: mirror(c.p0), p1: mirror(c.p1), p2: mirror(c.p2), p3: mirror(c.p3) }));
+const mirrorGroup = (g: ChallengeGroup): ChallengeGroup => ({
+  path: mirrorPath(g.path),
+  beside: { x: -g.beside.x, y: g.beside.y },
+});
+
+/** The 5 groups in the order they fly: the lower right and top left groups mirror the two before them. */
+const challengeGroups: readonly ChallengeGroup[] = [
+  fromTopCentre,
+  fromLowerLeft,
+  mirrorGroup(fromLowerLeft),
+  fromTopRight,
+  mirrorGroup(fromTopRight),
 ];
 
-/** Each wave's kinds, first and second of its pairs; later Challenging Stages rotate them. */
+/** Each group's kinds, first and second of its pairs; later Challenging Stages rotate them. */
 const challengeKinds: readonly (readonly [EnemyKind, EnemyKind])[] = [
   ["moth", "moth"],
   ["wasp", "wasp"],
@@ -262,33 +349,47 @@ const challengeKinds: readonly (readonly [EnemyKind, EnemyKind])[] = [
   ["moth", "wasp"],
 ];
 
-/** Challenging Stage enemies fly faster than an entry, at this many times `enemySpeed`. */
-const challengeSpeedFactor = 1.5;
+/** Challenging Stage enemies fly a little slower than an entry, at this many times `enemySpeed`, so all 40 can be hit. */
+const challengeSpeedFactor = 0.9;
 
-const mirrorPath = (path: Path): Path =>
-  path.map((c) => ({ p0: mirror(c.p0), p1: mirror(c.p1), p2: mirror(c.p2), p3: mirror(c.p3) }));
+/** The whole path moved by `d`. */
+const movePath = (path: Path, d: Vec): Path => {
+  const m = (p: Vec): Vec => ({ x: p.x + d.x, y: p.y + d.y });
+  return path.map((c) => ({ p0: m(c.p0), p1: m(c.p1), p2: m(c.p2), p3: m(c.p3) }));
+};
 
-/** A Challenging Stage: 5 waves of 8, in mirrored pairs, that fly through and away (`challengePaths`). */
+/**
+ * A Challenging Stage: 5 groups of 8 that fly through and away
+ * (`challengeGroups`). A group is one train of 4 pairs flying side by side on
+ * one path; the next group sets off once it has mostly gone.
+ */
 export function newChallengeEnemies(stage: number): Enemy[] {
   const index = challengeIndex(stage);
+  const speed = enemySpeed * challengeSpeedFactor;
+  let start = stageIntroTicks;
   return Array.from({ length: challengeWaves }, (_, w) => {
-    const path = challengePaths[w] ?? [];
+    const group = challengeGroups[w] ?? fromTopCentre;
+    const groupStart = start;
+    start += Math.ceil(pathLength(group.path) / speed) + challengeGroupGap;
     const wave = { kills: 0 };
     const kinds = challengeKinds[(w + index) % challengeKinds.length] ?? ["moth", "moth"];
+    const partnerPath = movePath(group.path, {
+      x: group.beside.x * entryPairOffset,
+      y: group.beside.y * entryPairOffset,
+    });
     return Array.from({ length: challengeWaveSize }, (_e, i) => {
-      const side = i % 2;
-      const p = side === 0 ? path : mirrorPath(path);
-      const start = p[0]?.p0 ?? { x: 0, y: 0 };
+      const p = i % 2 === 0 ? group.path : partnerPath;
+      const from = p[0]?.p0 ?? { x: 0, y: 0 };
       const kind = kinds[Math.floor(i / 2) % 2] ?? "moth";
       const e = waveEnemy(
-        { kind, row: w, col: i, x: start.x, y: start.y },
-        { p0: start, p1: start, p2: start },
-        stageIntroTicks + w * challengeWaveGap + Math.floor(i / 2) * challengeSpacing,
+        { kind, row: w, col: i, x: from.x, y: from.y },
+        { p0: from, p1: from, p2: from },
+        groupStart + Math.floor(i / 2) * challengeSpacing,
       );
       e.wave = wave;
       // An Owl on a Challenging Stage dies in one hit.
       e.hp = 1;
-      followPath(e, p, enemySpeed * challengeSpeedFactor);
+      followPath(e, p, speed);
       return e;
     });
   }).flat();
@@ -318,6 +419,11 @@ export function newStageEnemies(): Enemy[] {
       // In formation order, row by row, as the rest of the game keeps them.
       .toSorted((a, b) => order(a) - order(b))
   );
+}
+
+/** An enemy out on a dive of its own, escorts aside: what `Difficulty.maxDiving` caps. */
+function divingOnItsOwn(e: Enemy): boolean {
+  return e.deadFrames === 0 && e.escortOf === null && (e.state === "diving" || e.state === "beaming");
 }
 
 /** Faces the sprite along its last move, or down in the formation. */
@@ -567,8 +673,11 @@ export class FireflySoftware implements FixedViewport {
     if (this.formationPhase !== "breathe" || this.respawn > 0) return;
     if (this.diveTimer > 0) this.diveTimer--;
     if (this.diveTimer > 0) return;
+    // At the cap the timer waits at 0, and the dive starts once there is room.
+    const room = d.maxDiving - this.enemies.filter(divingOnItsOwn).length;
+    if (room <= 0) return;
     this.diveTimer = d.diveInterval;
-    for (let n = 0; n < d.diversPerDive; n++) this.startDive(d);
+    for (let n = 0; n < Math.min(d.diversPerDive, room); n++) this.startDive(d);
   }
 
   /** One step along the enemy's curve; at its end it heads for its slot. */
@@ -687,7 +796,7 @@ export class FireflySoftware implements FixedViewport {
       w.path = null;
       w.escortOf = owl;
       w.escortDx = left ? -escortOffset : escortOffset;
-      w.shotsLeft = d.shotsPerDive;
+      w.shotsLeft = d.escortShots;
       w.shotTimer = firstShotDelay;
     });
   }
@@ -792,6 +901,8 @@ export class FireflySoftware implements FixedViewport {
     if (e.shotsLeft === 0 || (e.state !== "diving" && e.state !== "entering")) return;
     if (e.shotTimer > 0) e.shotTimer--;
     if (e.shotTimer > 0 || e.y > playerY - shotCutoffMargin || this.respawn > 0) return;
+    // A diver holds fire through its loop over the formation.
+    if (e.state === "diving" && e.y < diveShotMinY) return;
     const ticksToPlayer = (playerY - e.y) / shotSpeed;
     const maxDrift = difficulty(this.stage).shotDrift;
     const drift = Math.max(-maxDrift, Math.min(maxDrift, (this.player.x - e.x) / ticksToPlayer));

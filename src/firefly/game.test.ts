@@ -9,7 +9,8 @@ import { defined } from "../engine/defined.testutil.ts";
 import { fireflySnapshot } from "../game/snapshot.testutil.ts";
 import { isFixedViewport } from "../game/software.ts";
 import { angle, frameAngle, inFlight, radToDeg, type Enemy, type Vec } from "./entity.ts";
-import { beamY, bonusTicks, FireflySoftware, playerY } from "./game.ts";
+import { beamY, bonusTicks, entryOrigins, FireflySoftware, playerY } from "./game.ts";
+import { newPathPatternFunc, pathLength, type Path } from "./pattern.ts";
 import { minigame } from "../game/minigames.ts";
 import { fireflyStartTune, tuneSeconds } from "../ui/sounds.ts";
 import {
@@ -17,6 +18,7 @@ import {
   beamWidth,
   captivePoints,
   difficulty,
+  diveShotMinY,
   entryPairOffset,
   entryWaves,
   fieldWidth,
@@ -35,8 +37,10 @@ import {
   stageBannerTicks,
   resultsTicks,
   resultsSkipTicks,
+  challengeTotal,
   challengeWaveSize,
   challengeWaves,
+  enemyHalfSize,
   perfectBonus,
   tallyTicks,
   waveBonus,
@@ -351,8 +355,9 @@ describe("entry shots", () => {
     }
   });
 
-  test("stage 1's fly-in fires on some seeds", () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8].some((seed) => flyIn(seed).length > 0)).toBe(true);
+  test("stage 1's fly-in never fires; stage 2's fires on some seeds", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => flyIn(seed))).toEqual([]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].some((seed) => flyIn(seed, 2).length > 0)).toBe(true);
   });
 
   test("no entry shot is fired while the firefly respawns", () => {
@@ -470,12 +475,12 @@ describe("dives", () => {
 
   test("a dive still fires its full shotsPerDive after entry shots were added", () => {
     const f = settled();
-    f.stage = 5;
+    f.stage = 6;
     f.diveTimer = 1_000_000;
     const e = f.enemies[0];
     if (e === undefined) throw new Error("no enemy");
-    divingAt(e, 20, 20);
-    e.shotsLeft = difficulty(5).shotsPerDive;
+    divingAt(e, 20, diveShotMinY + 20);
+    e.shotsLeft = difficulty(6).shotsPerDive;
     e.shotTimer = 1;
     let fired = 0;
     const seen = new Set<object>();
@@ -487,7 +492,7 @@ describe("dives", () => {
         fired++;
       }
     }
-    expect(fired).toBe(difficulty(5).shotsPerDive);
+    expect(fired).toBe(difficulty(6).shotsPerDive);
   });
 
   test("on later stages a shot drifts further sideways at the firefly", () => {
@@ -497,13 +502,89 @@ describe("dives", () => {
       f.diveTimer = 1_000_000;
       const e = f.enemies[0];
       if (e === undefined) throw new Error("no enemy");
-      divingAt(e, 20, 20);
+      divingAt(e, 20, diveShotMinY + 20);
       e.shotsLeft = 1;
       e.shotTimer = 1;
       f.player.x = 200;
       f.update(NO_INPUT);
       expect(f.shots.map((s) => s.dx)).toEqual([difficulty(stage).shotDrift]);
     }
+  });
+});
+
+/** Enemy shots per second over `seconds` of stage `stage`, the firefly sitting still and never firing or dying. */
+function shotsPerSecond(stage: number, seed: number, seconds = 60): number {
+  rng.seed(seed);
+  const f = new FireflySoftware();
+  if (stage > 1) f.jumpTo(stage);
+  const seen = new Set<object>();
+  const ticks = seconds * 60;
+  for (let t = 0; t < ticks; t++) {
+    f.lives = 99;
+    f.update(NO_INPUT);
+    for (const s of f.shots) seen.add(s);
+  }
+  return seen.size / seconds;
+}
+
+/** `shotsPerSecond` averaged over seeds 1-3. */
+function shotRate(stage: number): number {
+  return [1, 2, 3].reduce((t, seed) => t + shotsPerSecond(stage, seed), 0) / 3;
+}
+
+describe("how much the enemies shoot", () => {
+  test("no dive starts while maxDiving enemies are out, and the timer waits for room", () => {
+    rng.seed(4);
+    const f = settled();
+    const cap = difficulty(1).maxDiving;
+    const out = f.enemies.filter((e) => e.kind === "wasp").slice(0, cap);
+    for (const e of out) divingAt(e, 20, 20);
+    f.update(NO_INPUT);
+    expect(f.enemies.filter((e) => e.state === "diving").length).toBe(cap);
+    expect(f.diveTimer).toBe(0);
+    for (const e of out) e.state = "joining";
+    f.update(NO_INPUT);
+    expect(f.enemies.filter((e) => e.state === "diving" && e.escortOf === null).length).toBe(1);
+    expect(f.diveTimer).toBe(difficulty(1).diveInterval);
+  });
+
+  test("escorts hold fire before stage 8, then drop escortShots each", () => {
+    for (const stage of [7, 8]) {
+      const f = inFormation();
+      f.stage = stage;
+      const owl = owlAt(f, 1);
+      f.dive(owl);
+      const escorts = f.enemies.filter((e) => e.escortOf === owl);
+      expect(escorts.length).toBe(2);
+      expect(escorts.map((e) => e.shotsLeft)).toEqual([difficulty(stage).escortShots, difficulty(stage).escortShots]);
+    }
+    expect(difficulty(7).escortShots).toBe(0);
+    expect(difficulty(8).escortShots).toBe(1);
+  });
+
+  test("a diver holds its shot until it is below diveShotMinY", () => {
+    const f = settled();
+    f.diveTimer = 1_000_000;
+    const e = defined(f.enemies[0]);
+    divingAt(e, 100, diveShotMinY - 10);
+    e.shotsLeft = 1;
+    e.shotTimer = 1;
+    run(f, 5);
+    expect(f.shots).toEqual([]);
+    divingAt(e, 100, diveShotMinY);
+    f.update(NO_INPUT);
+    expect(f.shots.length).toBe(1);
+  });
+
+  test("stage 1 fires well under a shot a second, and the rate rises gradually", () => {
+    const rates = [1, 2, 4, 5, 6, 8, 10].map((stage) => shotRate(stage));
+    expect(defined(rates[0])).toBeLessThan(0.5);
+    expect(defined(rates[0])).toBeGreaterThan(0);
+    for (let i = 1; i < rates.length; i++) {
+      expect(defined(rates[i])).toBeGreaterThanOrEqual(defined(rates[i - 1]) * 0.9);
+      expect(defined(rates[i])).toBeLessThan(defined(rates[i - 1]) * 2);
+    }
+    expect(defined(rates.at(-1))).toBeLessThan(4);
   });
 });
 
@@ -1403,7 +1484,7 @@ describe("Challenging Stage", () => {
     expect(new Set(f.enemies.map((e) => e.wave)).size).toBe(challengeWaves);
     f.player.x = 0;
     const states = new Set<string>();
-    for (let t = 0; t < 3000 && f.enemies.length > 0; t++) {
+    for (let t = 0; t < 4000 && f.enemies.length > 0; t++) {
       f.update(NO_INPUT);
       for (const e of f.enemies) states.add(e.state);
       expect(f.shots).toEqual([]);
@@ -1472,6 +1553,144 @@ describe("Challenging Stage", () => {
     expect(f.score()).toBe(perfectBonus);
   });
 });
+
+/** The ticks `e` takes to fly its whole path. */
+const flightTicks = (e: Enemy): number => Math.ceil(1 / e.tStep);
+
+/** Total turning of a path along 400 steps, in turns: a loop is about 1. */
+function turns(path: Path): number {
+  const f = newPathPatternFunc(path);
+  let total = 0;
+  let prev: number | null = null;
+  for (let i = 1; i <= 400; i++) {
+    const a = f((i - 1) / 400);
+    const b = f(i / 400);
+    const heading = Math.atan2(b.y - a.y, b.x - a.x);
+    if (prev !== null) {
+      let d = heading - prev;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      total += d;
+    }
+    prev = heading;
+  }
+  return Math.abs(total) / (2 * Math.PI);
+}
+
+describe("Challenging Stage flight", () => {
+  const f = new FireflySoftware();
+  f.jumpTo(3);
+  const groups = Array.from({ length: challengeWaves }, (_, w) => f.enemies.filter((e) => e.row === w));
+  const origins = new Set(Object.values(entryOrigins()).map((p) => `${p.x},${p.y}`));
+
+  test("each group of 8 is one train: every pair flies the same path, side by side", () => {
+    for (const g of groups) {
+      const lead = defined(defined(g[0]).path);
+      for (const e of g) {
+        const path = defined(e.path);
+        expect(path.length).toBe(lead.length);
+        const d = {
+          x: defined(path[0]).p0.x - defined(lead[0]).p0.x,
+          y: defined(path[0]).p0.y - defined(lead[0]).p0.y,
+        };
+        expect([0, entryPairOffset]).toContain(Math.hypot(d.x, d.y));
+        for (const [i, c] of path.entries()) {
+          const l = defined(lead[i]);
+          for (const k of ["p0", "p1", "p2", "p3"] as const) {
+            expect(c[k].x - l[k].x).toBeCloseTo(d.x);
+            expect(c[k].y - l[k].y).toBeCloseTo(d.y);
+          }
+        }
+      }
+    }
+  });
+
+  test("each group enters from an entry origin, loops through the middle of the screen and leaves off an edge", () => {
+    for (const g of groups) {
+      const path = defined(defined(g[0]).path);
+      const start = defined(path[0]).p0;
+      expect(origins).toContain(`${start.x},${start.y}`);
+      expect(turns(path)).toBeGreaterThan(0.9);
+      const fn = newPathPatternFunc(path);
+      const ys = Array.from({ length: 101 }, (_, i) => fn(i / 100).y);
+      expect(ys.some((y) => y >= 100 && y <= 200)).toBe(true);
+      for (const e of g) {
+        const end = defined(defined(e.path).at(-1)).p3;
+        expect(end.x < -8 || end.x > fieldWidth + 8 || end.y < -8 || end.y > fieldHeight + 8).toBe(true);
+      }
+    }
+  });
+
+  test("they fly slower than an entry, and the next group sets off once the last has mostly gone", () => {
+    for (const e of f.enemies) expect(e.tStep * pathLength(defined(e.path))).toBeLessThan(2);
+    for (let w = 1; w < groups.length; w++) {
+      const prev = defined(groups[w - 1]);
+      const firstPrev = Math.min(...prev.map((e) => e.wait));
+      const firstNext = Math.min(...defined(groups[w]).map((e) => e.wait));
+      expect(firstNext - firstPrev).toBeGreaterThanOrEqual(flightTicks(defined(prev[0])) + 20);
+      expect(firstNext - firstPrev).toBeLessThanOrEqual(flightTicks(defined(prev[0])) + 40);
+    }
+  });
+
+  test("a player with 2 sparks and the real fire rules can shoot down all 40", () => {
+    rng.seed(1);
+    const g = new FireflySoftware();
+    g.jumpTo(3);
+    for (let t = 0; t < 6000 && g.challenge !== null && g.challenge.tally === 0; t++) g.update(bot(g));
+    expect(g.challenge?.hits).toBe(challengeTotal);
+    expect(g.score()).toBeGreaterThanOrEqual(perfectBonus);
+  });
+});
+
+/** Ticks a spark fired now takes to meet `e` (the spark is checked after both move), and where `e` is then; null if never. */
+function intercept(f: FireflySoftware, e: Enemy): Vec | null {
+  if (e.path === null || e.state !== "entering") return null;
+  const fn = newPathPatternFunc(e.path);
+  for (let k = 0; k < 50; k++) {
+    const sy = f.player.y - 10 - sparkSpeed * (k + 1);
+    const t = e.t + (k + 1) * e.tStep;
+    if (t >= 1) return null;
+    const p = fn(t);
+    if (Math.abs(sy - p.y) < enemyHalfSize[e.kind] + 4 - 1) return p;
+  }
+  return null;
+}
+
+/** A simple Challenging Stage player: lines up under the leading enemy's intercept and fires when one is lined up. */
+function bot(f: FireflySoftware): Input {
+  const live = f.enemies.filter((e) => e.deadFrames === 0 && e.state === "entering" && !aimedAt(f, e));
+  const shots = live.flatMap((e) => {
+    const p = intercept(f, e);
+    return p === null ? [] : [{ e, p }];
+  });
+  const target = shots.toSorted((a, b) => b.e.t - a.e.t)[0];
+  const lined = shots.find(({ p }) => Math.abs(p.x - f.player.x) < enemyHalfSize.moth);
+  const goal = target?.p.x ?? live.toSorted((a, b) => b.t - a.t)[0]?.x ?? f.player.x;
+  return held({
+    left: goal < f.player.x - 1,
+    right: goal > f.player.x + 1,
+    space: lined !== undefined && f.fireDelay === 0 && f.sparks.length < maxSparks,
+  });
+}
+
+/** A spark already in the air will meet `e`. */
+function aimedAt(f: FireflySoftware, e: Enemy): boolean {
+  if (e.path === null) return false;
+  const fn = newPathPatternFunc(e.path);
+  return f.sparks.some((s) => {
+    for (let k = 1; k < 50; k++) {
+      const t = e.t + k * e.tStep;
+      if (t >= 1) return false;
+      const p = fn(t);
+      if (
+        Math.abs(s.y - sparkSpeed * k - p.y) < enemyHalfSize[e.kind] + 4 &&
+        Math.abs(s.x - p.x) < enemyHalfSize[e.kind] + 2
+      )
+        return true;
+    }
+    return false;
+  });
+}
 
 describe("results", () => {
   test("every spark fired is counted, and every spark that hits", () => {
