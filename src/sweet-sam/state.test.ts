@@ -320,13 +320,17 @@ describe("eating", () => {
     expect([enemy(s, 1).home, enemy(s, 1).blue > 0]).toEqual([false, true]);
     // Steer the bear onto the bee through step(); the others are eyes, which pay nothing.
     let before = s.score();
+    let items = s.snapshot().items;
     for (let t = 0; t < 2000 && s.snapshot().state === "PLAY"; t++) {
       before = s.score();
+      items = s.snapshot().items;
       const bee = enemy(s, 1);
       const p = s.snapshot().player;
       step(s, 1, { ...NO_INPUT, left: bee.x < p.x, right: bee.x > p.x, up: bee.y < p.y, down: bee.y > p.y });
     }
-    expect([s.snapshot().state, s.score() - before]).toEqual(["PAUSE", 200]);
+    // The bee is caught after the move, so a honey drop eaten on that tick scores too.
+    const drops = 10 * (items - s.snapshot().items);
+    expect([s.snapshot().state, s.score() - before - drops]).toEqual(["PAUSE", 200]);
   });
 
   test("scared bee eaten: 200, popup, shake, particles, power sound, PAUSE", () => {
@@ -381,11 +385,9 @@ describe("eating", () => {
       step(s, 61);
       return award;
     };
-    const awards = [eat(), eat()];
-    step(s); // the pot
+    const awards = [eat(), eat(), eat()]; // the third tick eats the pot, then meets teal after the move
     expect(s.snapshot().items).toBe(243);
-    awards.push(eat());
-    expect(awards).toEqual([200, 400, 200]);
+    expect(awards).toEqual([200, 400, 50 + 200]);
   });
 
   test("the award resets at the end of a PLAY tick when no bee is scared", () => {
@@ -420,12 +422,12 @@ describe("collisions and death", () => {
     expect([s.snapshot().state, s.snapshot().lives]).toEqual(["PLAY", 3]);
   });
 
-  test("bear and bee swapping tiles in one tick pass through each other", () => {
+  test("bear and bee swapping tiles in one tick catch each other (no Just Passing Through)", () => {
     // a bee moves under 1 px a tick
     const s = from({ player: { x: 112 }, bees: [{ onPlayer: true, x: 112 - 0.5, dir: "RIGHT" }] });
     step(s, 1, { ...NO_INPUT, left: true });
     expect([Math.trunc(s.snapshot().player.x / 8), Math.trunc(enemy(s, 0).x / 8)]).toEqual([13, 14]);
-    expect([s.snapshot().state, s.snapshot().lives]).toEqual(["PLAY", 3]);
+    expect([s.snapshot().state, s.snapshot().lives]).toEqual(["DEATHWAIT", 2]);
   });
 
   test("a collision returns immediately: later bees skip updateBlue, nothing moves or is eaten", () => {
@@ -718,7 +720,7 @@ describe("game over pays out", () => {
     expect([s.snapshot().state, s.snapshot().level]).toEqual(["PLAY", 2]);
     for (let t = 0; t < 20_000 && !s.gameOver(); t++) step(s);
     expect([s.snapshot().lives, s.score(), s.snapshot().state, s.snapshot().level]).toEqual([0, 1234, "GAMEOVER", 2]); // 1154 + the last drop and the drops eaten on level 2
-    expect(ticketsFor(s.score())).toBe(12);
+    expect(ticketsFor(s.score())).toBe(4);
   });
 });
 

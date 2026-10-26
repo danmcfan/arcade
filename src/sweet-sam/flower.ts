@@ -7,8 +7,7 @@
 import * as rng from "../engine/rng.ts";
 import { framesPerSecond } from "./constants.ts";
 import { flowerPopupTicks } from "./bonusEat.ts";
-import { collideWithDistance, distanceThreshold } from "./update.ts";
-import { Entity, newItems } from "./entity.ts";
+import { newItems, pointToTile, tileSize, type Entity } from "./entity.ts";
 import type { Board } from "./board.ts";
 
 /** Honey drops eaten on a level when the first and the second flower appear. */
@@ -60,9 +59,16 @@ export const flowerY = 164;
 /** Items on a full maze: what "eaten" counts down from. */
 const itemCount = newItems().length;
 
-const flowerSpot = new Entity();
-flowerSpot.x = flowerX;
-flowerSpot.y = flowerY;
+/**
+ * Whether the bear stands where it eats the flower. As in Pac-Man, the fruit
+ * straddles two tiles (here 13 and 14 of row 20) and is eaten by tile
+ * occupancy, so a bear moving more than 1 px a tick cannot step over it.
+ */
+export function onFlower(e: Entity): boolean {
+  const t = pointToTile(e.x, e.y);
+  const right = pointToTile(flowerX, flowerY);
+  return t.y === right.y && (t.x === right.x || t.x === pointToTile(flowerX - tileSize, flowerY).x);
+}
 
 /**
  * Runs at the end of a PLAY tick, after the items: the bear eats a flower
@@ -71,7 +77,7 @@ flowerSpot.y = flowerY;
  */
 export function updateFlower(s: Board): void {
   if (s.flowerTicks > 0) {
-    if (collideWithDistance(flowerSpot, s.player, distanceThreshold)) {
+    if (onFlower(s.player)) {
       const points = flowerPoints(s.level);
       s.addScore(points);
       s.flowerPopup = { points, ticks: flowerPopupTicks };

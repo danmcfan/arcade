@@ -256,53 +256,19 @@ export class PlayState implements State {
       targets.set(e, target);
       updateDirection(e, s.corners, target);
 
-      // A bee catches the bear in the same tile, so the two can swap tiles and pass through
-      // (Dossier, "Just Passing Through"). In a smoke bomb's smoke, every bee passes through.
-      if (!tileEq(pointToTile(e.x, e.y), pointToTile(s.player.x, s.player.y)) || s.smokeTicks > 0) {
-        continue;
-      }
-
-      // D11: both branches return immediately; later bees skip updateBlue /
-      // updateDirection, nothing moves, nothing is eaten, no award reset.
-      if (isSleepy(e)) {
-        s.sound("sweetBee");
-
-        s.emit({ kind: "shake", ticks: cameraShakeEnemyEatTicks, intensity: cameraShakeEnemyEatIntensity });
-        s.emit({ kind: "burst", x: e.x, y: e.y, color: particleColorCyan, count: particleBurstBeeEatenCount });
-
-        let awardIdx = s.scaredEatAwardNext;
-        if (awardIdx >= bonusEatFrameCount) {
-          awardIdx = bonusEatFrameCount - 1;
+      // D11: a bee already on the bear's tile ends the tick at once; later bees
+      // skip updateBlue / updateDirection, and nothing moves or is eaten.
+      if (tileEq(pointToTile(e.x, e.y), pointToTile(s.player.x, s.player.y))) {
+        const caught = catchBear(s);
+        if (caught !== null) {
+          return caught;
         }
-        s.addScore(scaredBeeEatPoints[awardIdx] ?? 0);
-        spawnBonusEatIndicator(s, e.x, e.y, awardIdx);
-        let nextAward = awardIdx + 1;
-        if (nextAward >= bonusEatFrameCount) {
-          nextAward = bonusEatFrameCount - 1;
-        }
-        s.scaredEatAwardNext = nextAward;
-        becomeEyes(e);
-        return stateIDPause;
       }
-
-      s.sound("sweetDeath");
-
-      s.emit({
-        kind: "burst",
-        x: s.player.x,
-        y: s.player.y,
-        color: particleColorRed,
-        count: particleBurstPlayerEatenCount,
-      });
-
-      s.lives--;
-      if (s.lives <= 0) {
-        s.player.hidden = true;
-        return stateIDFinalDeathWait;
-      }
-      s.player.hidden = true;
-      return stateIDDeathWait;
     }
+
+    // Tiles before moving, so a bear and a bee that swap tiles still meet.
+    const bearTile = pointToTile(s.player.x, s.player.y);
+    const beeTiles = new Map(s.enemies.map((e) => [e, pointToTile(e.x, e.y)]));
 
     // The bear stands still while it swallows; the bees keep moving.
     const bearPaused = s.eatPauseTicks > 0;
@@ -374,12 +340,83 @@ export class PlayState implements State {
 
     updateFlower(s);
 
+    // Movement can bring a bee onto the bear, or swap their tiles.
+    const caughtMoving = catchBear(s, bearTile, beeTiles);
+    if (caughtMoving !== null) {
+      return caughtMoving;
+    }
+
     resetScaredEatAwardIfNobodyScared(s);
 
     return stateIDPlay;
   }
 
   onExit(): void {}
+}
+
+/**
+ * A bee and the bear meet when they share a tile or, given the tiles before
+ * this tick's movement, when they swapped tiles. Unlike Pac-Man's "Just
+ * Passing Through", the bear never slips past a bee (the owner's call). Any
+ * awake bee it meets catches it, even beside a sleepy one; otherwise it eats
+ * one sleepy bee it meets. Eyes meet nothing, and in a smoke bomb's smoke every bee
+ * passes through. Returns the next state, or null when nothing met.
+ */
+function catchBear(s: Board, bearBefore?: Tile, beesBefore?: ReadonlyMap<Entity, Tile>): StateID | null {
+  if (s.smokeTicks > 0) {
+    return null;
+  }
+  const bear = pointToTile(s.player.x, s.player.y);
+  const met = s.enemies.filter((e) => {
+    if (e.eyes) {
+      return false;
+    }
+    const bee = pointToTile(e.x, e.y);
+    if (tileEq(bee, bear)) {
+      return true;
+    }
+    const beeBefore = beesBefore?.get(e);
+    return bearBefore !== undefined && beeBefore !== undefined && tileEq(bearBefore, bee) && tileEq(beeBefore, bear);
+  });
+  const first = met[0];
+  if (first === undefined) {
+    return null;
+  }
+  if (met.some((e) => !isSleepy(e))) {
+    return bearCaught(s);
+  }
+  // One sleepy bee a tick, as in Pac-Man; the others wait for the pause to end.
+  eatSleepyBee(s, first);
+  return stateIDPause;
+}
+
+function eatSleepyBee(s: Board, e: Entity): void {
+  s.sound("sweetBee");
+
+  s.emit({ kind: "shake", ticks: cameraShakeEnemyEatTicks, intensity: cameraShakeEnemyEatIntensity });
+  s.emit({ kind: "burst", x: e.x, y: e.y, color: particleColorCyan, count: particleBurstBeeEatenCount });
+
+  const awardIdx = Math.min(s.scaredEatAwardNext, bonusEatFrameCount - 1);
+  s.addScore(scaredBeeEatPoints[awardIdx] ?? 0);
+  spawnBonusEatIndicator(s, e.x, e.y, awardIdx);
+  s.scaredEatAwardNext = Math.min(awardIdx + 1, bonusEatFrameCount - 1);
+  becomeEyes(e);
+}
+
+function bearCaught(s: Board): StateID {
+  s.sound("sweetDeath");
+
+  s.emit({
+    kind: "burst",
+    x: s.player.x,
+    y: s.player.y,
+    color: particleColorRed,
+    count: particleBurstPlayerEatenCount,
+  });
+
+  s.lives--;
+  s.player.hidden = true;
+  return s.lives <= 0 ? stateIDFinalDeathWait : stateIDDeathWait;
 }
 
 /** Active during a short pause (e.g., when an enemy is eaten). */

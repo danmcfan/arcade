@@ -39,6 +39,7 @@ Diverge only when the owner decides to, and record the divergence and its reason
   | 13+   | Key        | 5,000  |
 
 - **Level counter:** the bottom edge shows the symbols of the last six rounds completed plus the current round, seven at most.
+- **Eating it:** like a dot, by tile. The fruit straddles two tiles (13 and 14 of row 20), and Pac-Man eats it on entering either, so a fast bear cannot step over it.
 - **On a death:** the Dossier does not say. In the arcade game, the fruit is removed when Pac-Man dies.
 
 ## Where Sweet Sam stays different
@@ -49,4 +50,5 @@ The Dossier audit (#206) checked every section and found these differences. We k
 - **No Ghost Bug** (Appendix B, "Ghost Bug"). A bee never turns up at one of the four no-up junctions while chasing or scattering (`noUpTiles`, `src/sweet-sam/entity.ts`). The bug only appears with frame-exact arcade timing, which Sweet Sam does not reproduce.
 - **No repeatable patterns** (Dossier, "Frightening Behavior"). A sleepy bee picks a random open exit from the game's seeded `rng`. It does not use the arcade's reseeded PRNG with its up, left, down, right fallback. Arcade patterns depend on the arcade's exact frame timings, which Sweet Sam does not reproduce, so copying the PRNG alone would not bring them back.
 - **Bees decide at the junction, not one tile ahead** (Dossier, "Looking Ahead"). A bee picks its exit when it reaches a junction, measuring from the tiles next to it. That gives the same choice as the Dossier's look-ahead. The only change is that the bear's position is read up to one tile later.
+- **No Just Passing Through** (Dossier, "Just Passing Through"). In the arcade, Pac-Man and a ghost that swap tiles in one frame pass through each other. The owner wants that gone: a bee catches the bear when they share a tile before or after the tick's move, or when they swap tiles (`catchBear`, `src/sweet-sam/state.ts`). An awake bee in the bear's tile catches it even on a tick it also meets a sleepy one.
 - **One difficulty, no Namco easter egg** (Table A.2 and Appendix B). Sweet Sam plays the Dossier's "Normal" settings and has no DIP switches or service-mode tricks.
