@@ -527,15 +527,15 @@ function endRun(
 }
 
 describe("payout", () => {
-  test("a run ending with 1420 opens the payout over the minigame and adds 14 tickets", () => {
-    const { game, sw } = endRun(1420);
+  test("a run ending with 3550 opens the payout over the minigame and adds 14 tickets", () => {
+    const { game, sw } = endRun(3550);
     let s = snap(game);
     expect(s.menu).toBe("payout");
     expect(s.software).toBe("sweetSam");
     expect(s.run).toBe("paid");
-    expect(s.arcade.highScores.sweetSam).toBe(1420);
+    expect(s.arcade.highScores.sweetSam).toBe(3550);
     expect(s.arcade.tickets).toBe(14);
-    expect(s.payout).toEqual({ score: 1420, tickets: 0, total: 14, freePlay: false, counting: true });
+    expect(s.payout).toEqual({ score: 3550, tickets: 0, total: 14, freePlay: false, counting: true });
     expect(game.inHub()).toBe(false);
     expect(game.layout()).toEqual([240, 304]);
     const sounds = heard(game, () => {
@@ -548,7 +548,7 @@ describe("payout", () => {
   });
 
   test("Space skips to the totals, Space again returns to the hub with the tickets", () => {
-    const { game } = endRun(1420);
+    const { game } = endRun(3550);
     run(game, 30);
     tap(game, "space");
     let s = snap(game);
@@ -822,7 +822,7 @@ describe("prize counter", () => {
   });
 
   test("Space on a prize the player can afford buys it: its price comes off once and it is owned", () => {
-    const { game } = atPrize(60, "smokeBomb");
+    const { game } = atPrize(85, "smokeBomb");
     const sounds = heard(game, () => {
       tap(game, "space");
     });
@@ -833,17 +833,17 @@ describe("prize counter", () => {
   });
 
   test("an unaffordable prize can't be bought: the no sound, nothing taken", () => {
-    const { game } = atPrize(99, "sleepyBees");
+    const { game } = atPrize(399, "sleepyBees");
     const sounds = heard(game, () => {
       tap(game, "space");
     });
     expect(sounds).toEqual(["rewind:deny", "play:deny"]);
-    expect(snap(game).arcade.tickets).toBe(99);
+    expect(snap(game).arcade.tickets).toBe(399);
     expect(snap(game).arcade.prizes).toBeUndefined();
   });
 
   test("owned prizes go to every minigame the player starts, paid or free play", () => {
-    const { game, built } = atPrize(60, "smokeBomb");
+    const { game, built } = atPrize(85, "smokeBomb");
     tap(game, "space");
     tap(game, "escape");
     run(game, 40, { up: true });
@@ -865,13 +865,13 @@ describe("prize counter", () => {
   });
 
   test("a Firefly prize is bought the same way, and goes to the Firefly run", () => {
-    const { game, built } = atPrize(60, "firecracker");
+    const { game, built } = atPrize(85, "firecracker");
     tap(game, "space");
     expect(snap(game).arcade).toMatchObject({ tickets: 35, prizes: ["firecracker"] });
     expect(game.progress()).toMatchObject({ tickets: 35, prizes: ["firecracker"] });
     tap(game, "space");
     expect(snap(game).arcade.tickets).toBe(35);
-    tap(game, "up"); // glow stick, 50: too few tickets
+    tap(game, "up"); // glow stick, 150: too few tickets
     expect(snap(game).cursor).toBe(shelfCell.glowStick);
     tap(game, "space");
     expect(snap(game).arcade).toMatchObject({ tickets: 35, prizes: ["firecracker"] });

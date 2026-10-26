@@ -35,9 +35,9 @@ export const noHighScores: HighScores = eachMachine(() => 0);
 export const ticketsPerToken = 5;
 
 /** Points per ticket. */
-export const pointsPerTicket = 100;
+export const pointsPerTicket = 250;
 
-/** Tickets a paid run scoring `score` pays: 1 per 100 points rounded down, at least 1. */
+/** Tickets a paid run scoring `score` pays: 1 per `pointsPerTicket` points rounded down, at least 1. */
 export function ticketsFor(score: number): number {
   return Math.max(1, Math.floor(score / pointsPerTicket));
 }

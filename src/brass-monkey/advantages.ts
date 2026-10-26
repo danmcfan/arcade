@@ -39,7 +39,7 @@ export const brassMonkeyPrizes = [
   {
     id: "umbrella",
     name: "UMBRELLA",
-    price: 25,
+    price: 50,
     effect: "FIRST HIT BOUNCES OFF",
     advantage: "umbrellas",
     give: (): number => umbrellaHits,
@@ -47,7 +47,7 @@ export const brassMonkeyPrizes = [
   {
     id: "springBoots",
     name: "SPRING BOOTS",
-    price: 50,
+    price: 150,
     effect: "JUMP HIGHER",
     advantage: "jumpSpeed",
     give: (): number => springBootsJumpSpeed,
@@ -55,7 +55,7 @@ export const brassMonkeyPrizes = [
   {
     id: "pocketWatch",
     name: "POCKET WATCH",
-    price: 100,
+    price: 400,
     effect: "SLOWER BONUS",
     advantage: "bonusTicks",
     give: (): number => pocketWatchBonusTicks,

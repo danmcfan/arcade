@@ -47,7 +47,7 @@ export const sweetSamPrizes = [
   {
     id: "smokeBomb",
     name: "SMOKE BOMB",
-    price: 25,
+    price: 50,
     effect: "SPACE: HIDE FROM BEES",
     advantage: "smokeBombs",
     give: (): number => smokeBombUses,
@@ -55,7 +55,7 @@ export const sweetSamPrizes = [
   {
     id: "runningShoes",
     name: "RUNNING SHOES",
-    price: 50,
+    price: 150,
     effect: "SAM RUNS FASTER",
     advantage: "playerSpeedFactor",
     give: (): number => runningShoesSpeedFactor,
@@ -63,7 +63,7 @@ export const sweetSamPrizes = [
   {
     id: "sleepyBees",
     name: "SLEEPY BEES",
-    price: 100,
+    price: 400,
     effect: "BEES SLEEP LONGER",
     advantage: "sleepyFactor",
     give: (): number => sleepyBeesFactor,

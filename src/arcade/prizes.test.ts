@@ -13,17 +13,17 @@ import { floorRect } from "../ui/hubArt.ts";
 import { tickerRect } from "../ui/tickerArt.ts";
 
 describe("prize catalogue", () => {
-  test("three prizes each for Sweet Sam, Firefly and Brass Monkey, 25, 50 and 100 tickets each", () => {
+  test("three prizes each for Sweet Sam, Firefly and Brass Monkey, 50, 150 and 400 tickets each", () => {
     expect(prizes.map((p) => [p.id, p.name, p.price, p.software])).toEqual([
-      ["smokeBomb", "SMOKE BOMB", 25, "sweetSam"],
-      ["runningShoes", "RUNNING SHOES", 50, "sweetSam"],
-      ["sleepyBees", "SLEEPY BEES", 100, "sweetSam"],
-      ["firecracker", "FIRECRACKER", 25, "firefly"],
-      ["glowStick", "GLOW STICK", 50, "firefly"],
-      ["wings", "WINGS", 100, "firefly"],
-      ["umbrella", "UMBRELLA", 25, "brassMonkey"],
-      ["springBoots", "SPRING BOOTS", 50, "brassMonkey"],
-      ["pocketWatch", "POCKET WATCH", 100, "brassMonkey"],
+      ["smokeBomb", "SMOKE BOMB", 50, "sweetSam"],
+      ["runningShoes", "RUNNING SHOES", 150, "sweetSam"],
+      ["sleepyBees", "SLEEPY BEES", 400, "sweetSam"],
+      ["firecracker", "FIRECRACKER", 50, "firefly"],
+      ["glowStick", "GLOW STICK", 150, "firefly"],
+      ["wings", "WINGS", 400, "firefly"],
+      ["umbrella", "UMBRELLA", 50, "brassMonkey"],
+      ["springBoots", "SPRING BOOTS", 150, "brassMonkey"],
+      ["pocketWatch", "POCKET WATCH", 400, "brassMonkey"],
     ]);
   });
 

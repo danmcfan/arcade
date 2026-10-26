@@ -461,13 +461,13 @@ describe("the arcade win inside the title scene", () => {
 describe("saving when the wallet changes", () => {
   test("every purchase saves at once, token or prize; a refused one does not", () => {
     const store = spyStore();
-    const m = atChangeMachine(store, 0, 30);
+    const m = atChangeMachine(store, 0, 55);
     let saves = store.saves;
-    tap(m, "space"); // a token: 25 tickets left
+    tap(m, "space"); // a token: 50 tickets left
     expect(store.saves).toBe(saves + 1);
-    expect(store.load()).toMatchObject({ tokens: 1, tickets: 25, prizes: [] });
+    expect(store.load()).toMatchObject({ tokens: 1, tickets: 50, prizes: [] });
     m.dispose();
-    const t = atCounter(store, 1, 25);
+    const t = atCounter(store, 1, 50);
     saves = store.saves;
     tap(t, "up"); // CLOSE up: the bottom of the right column
     tap(t, "right"); // round to the oil can
@@ -483,8 +483,8 @@ describe("saving when the wallet changes", () => {
 
   test("a payout saves at once, while the payout is still counting", () => {
     const store = spyStore();
-    endedRun(store, 5, 1420);
-    expect(store.load()).toMatchObject({ tokens: 4, tickets: 14, highScores: { ...noHighScores, sweetSam: 1420 } });
+    endedRun(store, 5, 3570);
+    expect(store.load()).toMatchObject({ tokens: 4, tickets: 14, highScores: { ...noHighScores, sweetSam: 3570 } });
   });
 
   test("a free play run that only sets a new high score saves it at once", () => {
@@ -559,7 +559,7 @@ describe("prize counter inside the title scene", () => {
 
   test("a prize purchase saves at once as a v3 save, and Continue brings the prize back", () => {
     const store = spyStore();
-    const t = atCounter(store, 3, 40);
+    const t = atCounter(store, 3, 65);
     tap(t, "up"); // the firecracker, bottom right of the shelf
     tap(t, "right"); // round to the oil can
     tap(t, "right"); // the honey jar

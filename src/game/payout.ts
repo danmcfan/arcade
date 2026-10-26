@@ -1,5 +1,5 @@
 // The payout: the menu shown when a minigame ends, which turns its score into
-// tickets. The score spins down 100 at a time while the tickets spin up one
+// tickets. The score spins down pointsPerTicket at a time while the tickets spin up one
 // at a time, on the shared slot-machine reels. The Wallet settles the tickets;
 // the payout only counts them up. Space skips to the totals,
 // and Space again closes it. After free play it only shows the score.

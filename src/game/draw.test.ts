@@ -771,13 +771,13 @@ describe("menus over a minigame", () => {
   test("the payout shows the score and tickets on rolling digits, then the totals", () => {
     const game = atCabinet();
     const sw = defined(built[0]);
-    sw.points = 1420;
+    sw.points = 3570;
     sw.over = true;
     game.step(input());
     let r = recordingSurface();
     game.draw(r.surface);
     expect(r.text("yellow")).toBe("PAYOUT0");
-    expect(r.text("white")).toBe("SCORE1420TICKETS");
+    expect(r.text("white")).toBe("SCORE3570TICKETS");
 
     // Mid-spin, digits are cut: the old one leaving, the new one arriving.
     for (let t = 0; t < 25; t++) game.step(input());
@@ -852,7 +852,7 @@ describe("prize counter menu", () => {
 
   test("a shelf of nine prize pictures, a column per cabinet in hub order, each with its price", () => {
     const r = recordingSurface();
-    atCounter(2, 120).draw(r.surface);
+    atCounter(2, 400).draw(r.surface);
     expect(shelfPictures(r)).toEqual([
       ["pocketWatch", false],
       ["sleepyBees", false],
@@ -866,7 +866,7 @@ describe("prize counter menu", () => {
     ]);
     // No title, ticket count or key hints (the scoreboard shows the counts): the prices row by row, in the
     // scoreboard's small letters, then the selected CLOSE.
-    expect(r.cards("yellow")).toBe("100100100505050252525");
+    expect(r.cards("yellow")).toBe("400400400150150150505050");
     expect(r.text("yellow")).toBe(">CLOSE");
     expect(r.text("red")).toBe("");
     expect(r.icons).toEqual([]);
@@ -883,15 +883,15 @@ describe("prize counter menu", () => {
     }
     r = recordingSurface();
     game.draw(r.surface);
-    expect(r.text("white")).toBe("CLOSESMOKE BOMB25SPACE: HIDE FROM BEES");
+    expect(r.text("white")).toBe("CLOSESMOKE BOMB50SPACE: HIDE FROM BEES");
   });
 
   test("an owned prize is greyed out and reads OWNED; on a grey card; one the player can't afford is on a red card, its price white", () => {
     const r = recordingSurface();
-    atCounter(1, 60, ["smokeBomb"]).draw(r.surface);
+    atCounter(1, 160, ["smokeBomb"]).draw(r.surface);
     const pictures = shelfPictures(r);
     expect(pictures.filter(([, grey]) => grey).map(([id]) => id)).toEqual(["smokeBomb"]);
-    expect(r.cards("white")).toBe("100100100");
+    expect(r.cards("white")).toBe("400400400");
     expect(r.cards("pale")).toBe("OWNED");
   });
 

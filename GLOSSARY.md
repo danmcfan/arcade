@@ -139,7 +139,7 @@ The currency spent to start a minigame: one token per play, taken from the walle
 _Avoid_: coin, credit
 
 **Ticket**:
-The reward the payout gives when a minigame ends: one per 100 points, at least one. The wallet settles them when the run ends, and the payout counts them up.
+The reward the payout gives when a minigame ends: one per 250 points, at least one. The wallet settles them when the run ends, and the payout counts them up.
 _Avoid_: points
 
 **Payout**:

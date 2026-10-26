@@ -374,7 +374,7 @@ describe("losing a life", () => {
       if (run.phase === "howHigh") step(run, t.howHighTicks);
     }
     expect([run.phase, run.lives]).toEqual(["over", 0]);
-    expect(ticketsFor(run.score)).toBe(123);
+    expect(ticketsFor(run.score)).toBe(49);
   });
 });
 

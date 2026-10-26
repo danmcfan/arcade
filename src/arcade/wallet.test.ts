@@ -65,13 +65,13 @@ describe("startRun", () => {
 });
 
 describe("settleRun", () => {
-  test("a paid run pays 1 ticket per 100 points rounded down, at least 1", () => {
-    expect(pointsPerTicket).toBe(100);
+  test("a paid run pays 1 ticket per pointsPerTicket points rounded down, at least 1", () => {
+    expect(pointsPerTicket).toBe(250);
     for (const [score, tickets] of [
-      [1420, 14],
-      [250, 2],
-      [1400, 14],
-      [60, 1],
+      [3549, 14],
+      [500, 2],
+      [3500, 14],
+      [249, 1],
       [0, 1],
     ] as const) {
       const w = wallet({ tickets: 3 });
@@ -173,20 +173,20 @@ describe("exchange: the change machine", () => {
 
 describe("prizes at the counter", () => {
   test("a prize takes its price once and joins the owned prizes in catalogue order", () => {
-    const w = wallet({ tickets: 130, prizes: ["sleepyBees"] });
+    const w = wallet({ tickets: 230, prizes: ["sleepyBees"] });
     expect(w.buy("runningShoes")).toBe(true);
     expect(w.tickets).toBe(80);
     expect(w.prizes).toEqual(["runningShoes", "sleepyBees"]);
     expect(w.owns("runningShoes")).toBe(true);
 
-    const b = wallet({ tickets: 175, prizes: ["umbrella", "smokeBomb"] });
+    const b = wallet({ tickets: 475, prizes: ["umbrella", "smokeBomb"] });
     expect(b.buy("pocketWatch")).toBe(true);
     expect(b.tickets).toBe(75);
     expect(b.prizes).toEqual(["smokeBomb", "umbrella", "pocketWatch"]);
   });
 
   test("an owned prize can't be bought again", () => {
-    const w = wallet({ tickets: 60 });
+    const w = wallet({ tickets: 85 });
     expect(w.buy("smokeBomb")).toBe(true);
     expect(w.tickets).toBe(35);
     expect(w.buy("smokeBomb")).toBe(false);
@@ -195,10 +195,10 @@ describe("prizes at the counter", () => {
 
   test("an unaffordable prize can't be bought", () => {
     for (const [tickets, owned, id] of [
-      [24, [], "smokeBomb"],
-      [49, ["smokeBomb"], "runningShoes"],
-      [99, [], "sleepyBees"],
-      [49, [], "springBoots"],
+      [49, [], "smokeBomb"],
+      [149, ["smokeBomb"], "runningShoes"],
+      [399, [], "sleepyBees"],
+      [149, [], "springBoots"],
     ] as const) {
       const w = wallet({ tickets, prizes: [...owned] });
       expect(w.buy(id)).toBe(false);
@@ -208,7 +208,7 @@ describe("prizes at the counter", () => {
   });
 
   test("counter lists every prize's offer in catalogue order", () => {
-    expect(wallet({ tickets: 60, prizes: ["smokeBomb", "glowStick"] }).counter().prizes).toEqual([
+    expect(wallet({ tickets: 160, prizes: ["smokeBomb", "glowStick"] }).counter().prizes).toEqual([
       "owned",
       "buy",
       "short",
@@ -225,7 +225,7 @@ describe("prizes at the counter", () => {
 
 describe("canBuy", () => {
   test("says whether the counter would sell an item", () => {
-    const w = wallet({ tokens: 1, tickets: 60, prizes: ["smokeBomb"] });
+    const w = wallet({ tokens: 1, tickets: 160, prizes: ["smokeBomb"] });
     expect(w.canBuy("smokeBomb")).toBe(false);
     expect(w.canBuy("glowStick")).toBe(true);
     expect(wallet({ tickets: 0 }).canBuy("glowStick")).toBe(false);
@@ -234,7 +234,7 @@ describe("canBuy", () => {
 
 describe("version", () => {
   test("goes up on every change and only then", () => {
-    const w = wallet({ tokens: 1, tickets: 30 });
+    const w = wallet({ tokens: 1, tickets: 55 });
     const steps: [string, () => unknown, boolean][] = [
       ["paid start", () => w.startRun(), true],
       ["free start", () => w.startRun(), false],

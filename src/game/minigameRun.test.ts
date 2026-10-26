@@ -202,14 +202,14 @@ describe("minigame pause menu", () => {
 });
 
 describe("payout", () => {
-  test("a paid run ending with 1420 opens the payout and settles 14 tickets at once", () => {
-    const { run, wallet, sw, step } = ended(1420);
+  test("a paid run ending with 3570 opens the payout and settles 14 tickets at once", () => {
+    const { run, wallet, sw, step } = ended(3570);
     expect(run.snapshot()).toMatchObject({
       run: "paid",
       menu: "payout",
-      payout: { score: 1420, tickets: 0, total: 14, freePlay: false, counting: true },
+      payout: { score: 3570, tickets: 0, total: 14, freePlay: false, counting: true },
     });
-    expect([wallet.highScore("sweetSam"), wallet.tickets]).toEqual([1420, 14]);
+    expect([wallet.highScore("sweetSam"), wallet.tickets]).toEqual([3570, 14]);
     heard = [];
     for (let t = 0; t < 14 * 20 + 40; t++) expect(step()).toBe(false);
     expect(heard.filter((e) => e === "play:ticket")).toHaveLength(14);
@@ -218,7 +218,7 @@ describe("payout", () => {
   });
 
   test("Space skips to the totals, Space again ends the run and hides the held Space", () => {
-    const { run, tap, step, keys } = ended(1420);
+    const { run, tap, step, keys } = ended(3570);
     tap("space");
     expect(run.snapshot().payout).toMatchObject({ score: 0, tickets: 14, counting: false });
     expect(step({ space: true, up: true })).toBe(true);

@@ -32,7 +32,7 @@ export const fireflyPrizes = [
   {
     id: "firecracker",
     name: "FIRECRACKER",
-    price: 25,
+    price: 50,
     effect: "UP UP: CLEARS THE SKY",
     advantage: "firecrackers",
     give: (): number => firecrackerUses,
@@ -40,7 +40,7 @@ export const fireflyPrizes = [
   {
     id: "glowStick",
     name: "GLOW STICK",
-    price: 50,
+    price: 150,
     effect: "3 SPARKS AT ONCE",
     advantage: "maxSparks",
     give: (): number => glowStickMaxSparks,
@@ -48,7 +48,7 @@ export const fireflyPrizes = [
   {
     id: "wings",
     name: "WINGS",
-    price: 100,
+    price: 400,
     effect: "FIREFLY FLIES FASTER",
     advantage: "playerSpeed",
     give: (): number => wingsPlayerSpeed,
