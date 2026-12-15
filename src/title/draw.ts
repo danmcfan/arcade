@@ -4,6 +4,7 @@
 
 import { imageArcade, imageTitleLogo } from "../engine/assets.ts";
 import type { Surface } from "../engine/surface.ts";
+import { sweetie } from "../ui/sweetie16.ts";
 import { blinkOn } from "../ui/blink.ts";
 import { siteAddress } from "../ui/notice.ts";
 import {
@@ -16,7 +17,7 @@ import {
   standardControls,
 } from "../ui/menu.ts";
 import { drawPanel, drawTextCentered, textHeight } from "../ui/text.ts";
-import { backLights, logoOverlay } from "./logo.ts";
+import { backLights, controlOverlay, logoOverlay } from "./logo.ts";
 import type { Title } from "./title.ts";
 
 /** Size of the title screens: the hub's, so nothing jumps when play starts. */
@@ -68,7 +69,8 @@ function fillBackground(screen: Surface): void {
 function drawLogo(screen: Surface, left: number, top: number, tick: number): void {
   for (const p of backLights(tick)) screen.fillRect(p.x, p.y, 1, 1, p.colour);
   screen.draw(imageTitleLogo, left, top);
-  for (const p of logoOverlay(tick)) screen.fillRect(left + p.x, top + p.y, 1, 1, p.colour);
+  for (const p of [...logoOverlay(tick), ...controlOverlay(tick)])
+    screen.fillRect(left + p.x, top + p.y, 1, 1, p.colour);
 }
 
 /** Pixels between the screen's edge and the logo above, the site address below. */
@@ -84,6 +86,36 @@ const menuPanelTop = Math.trunc((taglineTop + textHeight + footerTop - menuPanel
 /** Pixels from one menu item's top to the next (drawMenuItems). */
 const menuRow = 12;
 
+/** The title sits above a moving grid. Leave the text rows on dark ground. */
+function drawHorizon(screen: Surface, tick: number): void {
+  const horizon = 116;
+  const height = 40;
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 6; j++) {
+      const w = 6;
+      const x = side === 1 ? screenWidth - w * (j + 1) : w * j;
+      const h = 6 + ((j * 7 + (side === 1 ? 9 : 0)) % 13);
+      screen.fillRect(x, horizon - h, w - 1, h, sweetie.n);
+      for (let y = horizon - h + 2; y < horizon - 1; y += 4) {
+        if ((x + y) % 3 === 0) screen.fillRect(x + 2, y, 1, 1, sweetie.B);
+      }
+    }
+  }
+  screen.fillRect(0, horizon, screenWidth, 1, sweetie.B);
+  screen.fillRect(0, horizon + 1, screenWidth, 1, sweetie.b);
+  for (let dy = 2; dy < height; dy++) {
+    const pitch = 8 + dy;
+    for (let x = pitch; x < centre; x += pitch) {
+      screen.fillRect(centre + x, horizon + dy, 1, 1, sweetie.n);
+      screen.fillRect(centre - x, horizon + dy, 1, 1, sweetie.n);
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const t = (i + (tick % 50) / 50) / 5;
+    screen.fillRect(0, horizon + 2 + Math.trunc((height - 3) * t * t), screenWidth, 1, sweetie.n);
+  }
+}
+
 /**
  * The logo at the top margin, the tagline under it, the title menu with
  * `cursor` selected centred in its panel, and the site address on the
@@ -92,6 +124,7 @@ const menuRow = 12;
  */
 function drawMenuBody(screen: Surface, t: Title, cursor: number): void {
   fillBackground(screen);
+  drawHorizon(screen, t.tick);
   const items = t.menuItems();
   drawLogo(screen, centre - Math.trunc(imageTitleLogo.w / 2), margin, t.tick);
   drawTextCentered(screen, "GAMES WITHIN A GAME", centre, taglineTop, "blue");

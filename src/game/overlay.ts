@@ -7,7 +7,8 @@
 import { sweetie } from "../ui/sweetie16.ts";
 import { prize, type PrizeId } from "../arcade/prizes.ts";
 import type { Wallet } from "../arcade/wallet.ts";
-import { imageCards } from "../engine/assets.ts";
+import { portraitSize, portraitIndex } from "../ui/portraitArt.ts";
+import { imageCards, imagePortraits } from "../engine/assets.ts";
 import { sub } from "../engine/image.ts";
 import type { Surface } from "../engine/surface.ts";
 import { drawNineSlice } from "../ui/nineSlice.ts";
@@ -59,7 +60,20 @@ export function drawMenuOverlay(screen: Surface, o: MenuOverlay): void {
   const { x, y, w, h } = o.playfield;
   dim(screen, x, y, w, h);
   const centre = x + Math.trunc(w / 2);
-  const middle = y + Math.trunc(h / 2);
+  // Centre the portrait and panel as one unit on a cabinet screen.
+  const middle = y + Math.trunc(h / 2) + (o.software === null ? 0 : portraitSize / 2);
+  const drawPortraitAbovePanel = (height: number): number => {
+    const top = middle - Math.trunc(height / 2);
+    if (o.software !== null) {
+      const sx = portraitSize * portraitIndex[o.software];
+      screen.draw(
+        sub(imagePortraits, sx, 0, sx + portraitSize, portraitSize),
+        centre - portraitSize / 2,
+        top - portraitSize,
+      );
+    }
+    return top;
+  };
   switch (o.menu) {
     case "paused": {
       if (o.list === null) return;
@@ -70,7 +84,7 @@ export function drawMenuOverlay(screen: Surface, o: MenuOverlay): void {
         o.list.cursor,
         o.tick,
         centre,
-        middle - Math.trunc(pausePanelHeight(items.length) / 2),
+        drawPortraitAbovePanel(pausePanelHeight(items.length)),
         pauseNote(items),
       );
       return;
@@ -82,12 +96,12 @@ export function drawMenuOverlay(screen: Surface, o: MenuOverlay): void {
         screen,
         rows,
         centre - controlsPanelWidth / 2,
-        middle - Math.trunc(controlsPanelHeight(rows.length) / 2),
+        drawPortraitAbovePanel(controlsPanelHeight(rows.length)),
       );
       return;
     }
     case "payout":
-      if (o.payout !== null) drawPayout(screen, o.payout, centre, middle - payoutHeight / 2, o);
+      if (o.payout !== null) drawPayout(screen, o.payout, centre, drawPortraitAbovePanel(payoutHeight), o);
       return;
     case "prizeCounter":
       if (o.list !== null) drawPrizeCounter(screen, o.list, o.tick, o.playfield, o);

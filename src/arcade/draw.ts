@@ -1,4 +1,4 @@
-// Port of internal/arcade/draw.go, plus the cabinet screens switching on, the
+// Port of internal/arcade/draw.go, plus the cabinet rails lighting up, the
 // prize desk's employee, the decorations of the prizes the player owns, the
 // arcade win's cake, trophy, balloons and confetti, and the LED scoreboard. Everything is drawn inside the hub image (the 160x144
 // Game Boy frame, #72); Go's title card is now the scoreboard's text.
@@ -39,7 +39,7 @@ export function draw(
   win: ArcadeWinView,
 ): void {
   drawImage(screen, imageArcade, buffer, buffer);
-  // A screen's frame covers its cabinet and the carpet its light falls on.
+  // The rail lights also cast a pool of light on the carpet.
   s.machines.forEach((m, row) => {
     const frame = screenFrame(m.screen);
     if (frame === null) return;

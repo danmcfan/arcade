@@ -16,7 +16,7 @@ export { brassMonkeyImages, fireflyImages, images, sweetSamImages };
 // Go `assets.ImageX` package variables, as whole-image sprites.
 export const imageArcade: Sprite = whole(images.arcade);
 export const imagePlayer: Sprite = whole(images.player);
-/** The hub's cabinet screens switching on and off (src/ui/hubArt.ts `powerSheetRows`). */
+/** The hub's illuminated cabinet rails (src/ui/hubArt.ts `powerSheetRows`). */
 export const imageScreens: Sprite = whole(images.screens);
 
 export const imageCabinet: Sprite = whole(images.cabinet);
@@ -26,6 +26,8 @@ export const imageCabinetBrassMonkey: Sprite = whole(images.cabinetBrassMonkey);
 export const imageFont: Sprite = whole(images.font);
 /** The HUDs' thick labels: 1UP and HIGH SCORE, BONUS, LOOP (src/ui/hudArt.ts). */
 export const imageHud: Sprite = whole(images.hud);
+export const imageMarquees: Sprite = whole(images.marquees);
+export const imagePortraits: Sprite = whole(images.portraits);
 export const imageTitleLogo: Sprite = whole(images.titleLogo);
 /** The LED scoreboard's lit letters (src/ui/tickerArt.ts). */
 export const imageTicker: Sprite = whole(images.ticker);

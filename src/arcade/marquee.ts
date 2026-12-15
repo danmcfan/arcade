@@ -7,21 +7,6 @@ import type { State } from "./state.ts";
 
 const ink: Record<SoftwareName, SweetieLetter> = { brassMonkey: "g", sweetSam: "y", firefly: "c" };
 const crown = ["....w....", "y..yyy..y", "yy.yoy.yy", "oyyyyyyyo", ".ooooooo.", ".yyywyyy."];
-const icons: Record<SoftwareName, string[]> = {
-  brassMonkey: ["..#..", "..##.", "..###", ".#.#.", "#...."],
-  sweetSam: ["#...#", "#####", "#.#.#", "#...#", ".###."],
-  firefly: ["..#..", "#.#.#", ".###.", "..#..", ".#.#."],
-};
-
-function pixels(s: Surface, rows: string[], x: number, y: number, accent: SweetieLetter): void {
-  rows.forEach((row, j) => {
-    for (const [i, ch] of Array.from(row).entries()) {
-      if (ch === ".") continue;
-      const c = ch === "w" ? "w" : ch === "y" ? "y" : ch === "o" ? "o" : accent;
-      s.fillRect(x + i, y + j, 1, 1, sweetie[c]);
-    }
-  });
-}
 
 export function drawMarquees(s: Surface, state: State, tick: number, b: number): void {
   const complete = state.wallet.stamps.length === 3;
@@ -31,17 +16,17 @@ export function drawMarquees(s: Surface, state: State, tick: number, b: number):
     const c = ink[m.name];
     if (!state.wallet.stamped(m.name)) continue;
     if (complete) {
-      pixels(s, crown, x + 4, y - 6, c);
-      s.fillRect(x + 6, y - 3, 1, 1, sweetie[c]);
-      s.fillRect(x + 10, y - 3, 1, 1, sweetie[c]);
+      crown.forEach((row, j) => {
+        for (const [i, p] of Array.from(row).entries()) {
+          if (p === "w" || p === "o" || p === "y") s.fillRect(x + 4 + i, y - 6 + j, 1, 1, sweetie[p]);
+        }
+      });
+      for (const dx of [6, 10]) s.fillRect(x + dx, y - 3, 1, 1, sweetie[c]);
     }
     for (let i = 0; i < 6; i++) {
       const phase = (Math.floor(tick / 7) + i) % 3;
       s.fillRect(x + 2 + 2 * i, y, 1, 1, phase === 0 ? sweetie.w : sweetie[c]);
       s.fillRect(x + (i < 3 ? 0 : 15), y + 2 + (i % 3) * 2, 1, 1, phase === 0 ? sweetie[c] : sweetie.d);
-    }
-    if (!m.screen.on && m.screen.ticks > 12) {
-      pixels(s, icons[m.name], x + 5 + (Math.floor(tick / 40) % 2), y + 7, c);
     }
   }
 }

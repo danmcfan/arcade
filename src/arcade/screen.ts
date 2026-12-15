@@ -1,7 +1,5 @@
-// A cabinet screen switching on when the player faces the cabinet and off when
-// they turn away, like a CRT: a dot, a line opening across the tube, a flash,
-// then the picture, and its light on the carpet. The frames are drawn in
-// src/ui/hubArt.ts (`powerFrames`); this plays them, one step per tick.
+// The cabinet rails light up when approached, then fade in reverse order.
+// Their animation clock also drives the rotating scoreboard prompts.
 
 import { powerFrames, type PowerFrame } from "../ui/hubArt.ts";
 
@@ -18,24 +16,24 @@ export function newScreen(): Screen {
 
 /** The frame on each tick after switching on; the last one holds. */
 const onFrames: readonly PowerFrame[] = [
-  ...repeat("dot", 3),
-  "line2",
-  "line4",
-  "line6",
-  ...repeat("line8", 2),
-  ...repeat("band", 3),
+  ...repeat("pilot", 3),
+  "upper",
+  "middle",
+  "lower",
+  ...repeat("controls", 2),
+  ...repeat("skirt", 3),
   ...repeat("bright", 4),
   "on",
 ];
 
 /** The frame on each tick after switching off; then the dark glass. */
 const offFrames: readonly PowerFrame[] = [
-  ...repeat("offBand", 3),
-  "offLine8",
-  "offLine6",
-  "offLine4",
-  "offLine2",
-  ...repeat("offDot", 3),
+  ...repeat("fade", 3),
+  "offControls",
+  "offLower",
+  "offMiddle",
+  "offUpper",
+  ...repeat("offPilot", 3),
 ];
 
 function repeat(frame: PowerFrame, n: number): PowerFrame[] {

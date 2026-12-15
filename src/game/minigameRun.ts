@@ -9,6 +9,7 @@ import type { Sound } from "../engine/audio.ts";
 import type { Input, MenuEdges, MenuKeys } from "../engine/input.ts";
 import { channels } from "../engine/sounds.generated.ts";
 import type { RunKind, Wallet } from "../arcade/wallet.ts";
+import { cabinetTitleTicks } from "./cabinetTitle.ts";
 import { Menu } from "./menu.ts";
 import { minigamePauseItems } from "./menus.ts";
 import { Payout } from "./payout.ts";
@@ -33,6 +34,8 @@ type RunSnapshot = Pick<GameSnapshot, "run" | "menu" | "cursor" | "payout" | "sw
 export class MinigameRun {
   readonly software: Software;
   readonly kind: RunKind;
+  /** Only when walking up to a cabinet. Replays go straight into the next run. */
+  titleTick: number | null = null;
   private readonly wallet: Wallet;
   /** The Game's menu keys: a closing menu hides the keys still held. */
   private readonly keys: MenuKeys;
@@ -82,6 +85,15 @@ export class MinigameRun {
 
   /** One tick; `input` is `raw` with the hidden keys released. True when the run is over. */
   update(raw: Input, input: Input, edges: MenuEdges): boolean {
+    if (this.titleTick !== null) {
+      this.titleTick++;
+      if (edges.space || edges.escape || this.titleTick >= cabinetTitleTicks) {
+        this.titleTick = null;
+        if (edges.space) this.keys.maskHeld(raw);
+      }
+      // Esc opens Pause immediately. The launch press never fires or jumps.
+      if (!edges.escape) return false;
+    }
     const s = this.state;
     if (s.menu === null) return this.play(input, edges);
     if (s.menu === "paused") {

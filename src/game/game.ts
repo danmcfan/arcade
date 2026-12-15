@@ -27,6 +27,7 @@ import { shelf, closeCursor, moveCounterCursor, prizeCounterItems } from "./menu
 import { cabinetInsetLeft, cabinetInsetTop, cabinetPlayfieldHeight, cabinetPlayfieldWidth } from "../ui/cabinet.ts";
 import { tickerRect } from "../ui/tickerArt.ts";
 import { drawMenuOverlay } from "./overlay.ts";
+import { drawCabinetTitle } from "./cabinetTitle.ts";
 import { MinigameRun } from "./minigameRun.ts";
 import type { GameSnapshot } from "./snapshot.ts";
 import { isFixedViewport, type Scene, type Software, type SoftwareName } from "./software.ts";
@@ -285,7 +286,8 @@ export class Game implements Scene {
     }
     if (event === null) return;
     if ("start" in event) {
-      this.begin(event.start, event.run);
+      const run = this.begin(event.start, event.run);
+      run.titleTick = 0;
       return;
     }
     sounds.select.blip();
@@ -293,12 +295,13 @@ export class Game implements Scene {
     this.counterMenu.open(closeCursor);
   }
 
-  private begin(software: Software, kind: "paid" | "free"): void {
+  private begin(software: Software, kind: "paid" | "free"): MinigameRun {
     if (software.name === "brassMonkey") {
       if (this.monkeyPlayed || this.arcade.wallet.highScore("brassMonkey") > 0) software.allowIntroSkip?.();
       this.monkeyPlayed = true;
     }
     this.run = new MinigameRun(software, kind, this.arcade.wallet, this.keys);
+    return this.run;
   }
 
   /** CLOSE or Esc: back to the hub, with the keys that closed it hidden until released. */
@@ -313,7 +316,11 @@ export class Game implements Scene {
 
   draw(screen: Surface): void {
     if (this.run !== null) {
-      const { software, menu } = this.run;
+      const { software, menu, titleTick } = this.run;
+      if (titleTick !== null) {
+        drawCabinetTitle(screen, software.name, titleTick);
+        return;
+      }
       let margin = buffer;
       if (isFixedViewport(software)) {
         margin = 0;
@@ -407,6 +414,7 @@ export class Game implements Scene {
       rng: rng.state(),
       debug: this.debugMode,
       software: this.run === null ? null : this.run.software.name,
+      ...(this.run && this.run.titleTick !== null ? { cabinetTitleTick: this.run.titleTick } : {}),
       arcade: {
         player: { x: p.x, y: p.y, dir: p.direction, frame: p.frame },
         melodyPlaying: this.arcade.melodyPlaying,

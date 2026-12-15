@@ -404,7 +404,8 @@ function endedRun(store: SaveStore & { saves: number }, tokens: number, points: 
   });
   tap(t, "space"); // Continue
   hold(t, { up: true, space: true }, 2);
-  t.step(NO_INPUT); // the run ends: the payout opens over it
+  t.step(NO_INPUT); // release the entry press on the cabinet title
+  tap(t, "space"); // skip the title, then the run ends on release and opens payout
   expect(t.hostedGame().inHub()).toBe(false);
   return t;
 }
@@ -425,7 +426,8 @@ describe("the arcade win inside the title scene", () => {
     });
     tap(t, "space"); // Continue
     hold(t, { up: true, space: true }, 2);
-    t.step(NO_INPUT); // the run ends: the payout opens over it
+    t.step(NO_INPUT); // release the entry press on the cabinet title
+    tap(t, "space"); // skip the title, then the run ends on release and opens payout
     tap(t, "space"); // skip the count
     tap(t, "space"); // close the payout
     return t;

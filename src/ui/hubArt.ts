@@ -8,9 +8,8 @@
 // with the LED scoreboard in its marquee of bulbs (src/ui/tickerArt.ts) under
 // the tube, and a navy arcade carpet with a sparse confetti print out to the
 // frame's edges. The cabinets are classic uprights in their minigames'
-// colours, their screens dark glass until the player walks up. Then the
-// screen warms up like a CRT and shows a glimpse of its game, and its light
-// pools on the carpet: `powerSheetRows()`, written to
+// colours with black glass. On approach the side rails chase down to the
+// buttons and the base lights spill onto the carpet. The overlays live in
 // src/assets/images/screens.png. The wall around each cabinet stays empty for
 // prizes (#22). The prize desk (src/ui/deskArt.ts) stands across the bottom
 // of the floor.
@@ -54,33 +53,33 @@ export const carpetTile: readonly string[] = [
  * One cabinet seen from the front, 16x24, a band of body colour between black
  * lines down each side: `1` its lit colour (marquee, buttons, coin slots), `w`
  * the marquee's lettering, `2` its trim (marquee, control panel), `3` its
- * body, `4` its shaded right side and `S` its screen (`cabinetScreens`).
+ * body, `4` its shaded right side. The glass is always black (`k`).
  */
 export const cabinetArt: readonly string[] = [
-  "kkkkkkkkkkkkkkkk",
-  "k3k2222222222k4k",
-  "k3k21w1ww1w12k4k",
-  "k3k2222222222k4k",
-  "k3kkkkkkkkkkkk4k",
-  "k3k3333333333k4k",
-  "k3kkkkkkkkkkkk4k",
-  "k3kkSSSSSSSSkk4k",
-  "k3kkSSSSSSSSkk4k",
-  "k3kkSSSSSSSSkk4k",
-  "k3kkSSSSSSSSkk4k",
-  "k3kkSSSSSSSSkk4k",
-  "k3kkkkkkkkkkkk4k",
-  "k3k3333333333k4k",
-  "k3k2222222222k4k",
-  "k3k21k1222112k4k",
-  "k3k2222222222k4k",
-  "k3kkkkkkkkkkkk4k",
-  "k3k3333333333k4k",
-  "k3k33kkkkkk33k4k",
-  "k3k33k1kk1k33k4k",
-  "k3k33kkkkkk33k4k",
-  "k3k3333333333k4k",
-  "kkkkkkkkkkkkkkkk",
+  ".kkkkkkkkkkkkkk.",
+  "k31111111111113k",
+  "k12ww122221ww124",
+  "k32221111112223k",
+  "k43333333333334k",
+  ".k344444444443k.",
+  ".k3kkkkkkkkkk3k.",
+  ".k3kkkkkkkkkk3k.",
+  ".k3kkkkkkkkkk3k.",
+  ".k3kkkkkkkkkk3k.",
+  ".k3kkkkkkkkkk3k.",
+  ".k3kkkkkkkkkk3k.",
+  ".k3kkkkkkkkkk3k.",
+  ".k3kkwkkkkkkk3k.",
+  "k3222k222w21223k",
+  "k11111111111112k",
+  "k34444444444443k",
+  ".k333kkkkkk333k.",
+  ".k333k4kk4k333k.",
+  ".k333k1kk1k333k.",
+  ".k333kkkkkk333k.",
+  ".k344444444443k.",
+  ".k222222222222k.",
+  ".kkkkkkkkkkkkkk.",
 ];
 
 /** Each cabinet's colours (Sweetie 16 letters for `1` to `4`): the colours of its minigame. */
@@ -92,28 +91,12 @@ export const cabinetColours: Readonly<
   firefly: ["c", "B", "b", "n"],
 };
 
-/** What each screen shows, 8x5 (the `S` block): a glimpse of its game. */
-export const cabinetScreens: Readonly<Record<ArcadeTitle, readonly string[]>> = {
-  // A brass block on a girder.
-  brassMonkey: ["nnnnnnnn", "nnnnnnyn", "nnynnnnn", "nyyynGgG", "GGGGnnnn"],
-  // A bee by a honey drop.
-  sweet: ["nnnnnnnn", "nwnnyynn", "nnnyooyn", "nnnyooyn", "nnnnyynn"],
-  // Fireflies over the grass at night.
-  firefly: ["knnnnknn", "nngnnnnn", "nnnnnnyn", "ngnnknnn", "tttttttt"],
-};
-
-/** A screen switched off: dark glass with a glint in its top-left corner. */
-export const screenGlass: readonly string[] = ["kdkkkkkk", "dkkkkkkk", "kkkkkkkk", "kkkkkkkk", "kkkkkkkk"];
-
-/** A cabinet's rows in its own colours, its screen switched off. */
+/** A cabinet's rows in its own colours, with black glass. */
 export function cabinetRows(title: ArcadeTitle): string[] {
   const colours = cabinetColours[title];
-  const screen = screenGlass;
-  const screenTop = cabinetArt.findIndex((row) => row.includes("S"));
-  return cabinetArt.map((row, y) =>
+  return cabinetArt.map((row) =>
     Array.from(row)
-      .map((px, x) => {
-        if (px === "S") return at(at(screen, y - screenTop, "screen row"), x - row.indexOf("S"), "screen pixel");
+      .map((px) => {
         const n = "1234".indexOf(px);
         return n < 0 ? px : at(colours, n, "cabinet colour");
       })
@@ -169,57 +152,23 @@ function at<T>(xs: ArrayLike<T>, i: number, what: string): T {
   return v;
 }
 
-/** Each colour one step lighter, for the screen's over-bright moment. */
-const lighter: Readonly<Record<string, string>> = {
-  k: "d",
-  d: "m",
-  m: "l",
-  l: "w",
-  n: "b",
-  b: "B",
-  B: "c",
-  t: "G",
-  G: "g",
-  p: "r",
-  r: "o",
-  o: "y",
-  c: "w",
-  g: "w",
-  y: "w",
-  w: "w",
-};
-
-function lighten(px: string): string {
-  const v = lighter[px];
-  if (v === undefined) throw new Error(`hub art: no lighter colour for "${px}"`);
-  return v;
-}
-
-/** What a screen shows in one frame of switching on or off. */
-type ScreenStep =
-  "dot" | "dimDot" | "line2" | "line4" | "line6" | "line8" | "band" | "brightBand" | "bright" | "picture";
-
-/**
- * The frames of a screen switching on and off, in screens.png's column
- * order: its screen, and how bright the pool of light on the carpet is (0 to
- * 3). src/arcade/screen.ts plays them by name.
- */
+/** Lamps travel along the outside edges. Rail length is measured down from the marquee. */
 export const powerFrames = [
-  { name: "dot", screen: "dot", glow: 0 },
-  { name: "line2", screen: "line2", glow: 0 },
-  { name: "line4", screen: "line4", glow: 0 },
-  { name: "line6", screen: "line6", glow: 0 },
-  { name: "line8", screen: "line8", glow: 0 },
-  { name: "band", screen: "band", glow: 1 },
-  { name: "bright", screen: "bright", glow: 2 },
-  { name: "on", screen: "picture", glow: 3 },
-  { name: "offBand", screen: "brightBand", glow: 2 },
-  { name: "offLine8", screen: "line8", glow: 1 },
-  { name: "offLine6", screen: "line6", glow: 1 },
-  { name: "offLine4", screen: "line4", glow: 0 },
-  { name: "offLine2", screen: "line2", glow: 0 },
-  { name: "offDot", screen: "dimDot", glow: 0 },
-] as const satisfies readonly { name: string; screen: ScreenStep; glow: number }[];
+  { name: "pilot", rail: 1, glow: 0 },
+  { name: "upper", rail: 3, glow: 0 },
+  { name: "middle", rail: 5, glow: 0 },
+  { name: "lower", rail: 7, glow: 0 },
+  { name: "controls", rail: 9, glow: 0 },
+  { name: "skirt", rail: 11, glow: 1 },
+  { name: "bright", rail: 12, glow: 2 },
+  { name: "on", rail: 12, glow: 3 },
+  { name: "fade", rail: 11, glow: 2 },
+  { name: "offControls", rail: 9, glow: 1 },
+  { name: "offLower", rail: 7, glow: 1 },
+  { name: "offMiddle", rail: 5, glow: 0 },
+  { name: "offUpper", rail: 3, glow: 0 },
+  { name: "offPilot", rail: 1, glow: 0 },
+] as const;
 
 export type PowerFrame = (typeof powerFrames)[number]["name"];
 
@@ -227,54 +176,6 @@ export type PowerFrame = (typeof powerFrames)[number]["name"];
 export const powerFrameWidth = 28;
 export const powerFrameHeight = 36;
 export const powerCabinetX = 6;
-
-/** The middle two pixels of an 8x5 screen. */
-function centre(x: number, y: number): boolean {
-  return y === 2 && (x === 3 || x === 4);
-}
-
-/** The glass's colour at (x, y): the switched-off screen around the dot. */
-function glass(x: number, y: number): string {
-  return at(at(screenGlass, y, "glass row"), x, "glass pixel");
-}
-
-/** Half the length of a `lineN` step's white line. */
-const lineHalf: Readonly<Record<string, number>> = { line2: 1, line4: 2, line6: 3, line8: 4 };
-
-/** The screen's 8x5 rows in step `step`, showing `picture` when it is on. */
-function screenStep(step: ScreenStep, picture: readonly string[]): string[] {
-  const rows = (f: (x: number, y: number, px: string) => string): string[] =>
-    picture.map((row, y) =>
-      Array.from(row)
-        .map((px, x) => f(x, y, px))
-        .join(""),
-    );
-  switch (step) {
-    case "dot":
-      return rows((x, y) => (centre(x, y) ? "w" : glass(x, y)));
-    case "dimDot":
-      return rows((x, y) => (centre(x, y) ? "l" : glass(x, y)));
-    case "line2":
-    case "line4":
-    case "line6":
-    case "line8": {
-      const half = lineHalf[step] ?? 0;
-      return rows((x, y) => (y === 2 && x >= 4 - half && x < 4 + half ? "w" : "k"));
-    }
-    case "band":
-      return rows((_x, y) => {
-        if (y === 2) return "w";
-        return y === 1 || y === 3 ? "c" : "k";
-      });
-    case "brightBand":
-      return rows((_x, y, px) => (y >= 1 && y <= 3 ? lighten(px) : "k"));
-    case "bright":
-      return rows((_x, _y, px) => lighten(px));
-    case "picture":
-      break;
-  }
-  return [...picture];
-}
 
 /** The Bayer 4x4 threshold map: an ordered dither keeps the light in whole pixels of the palette. */
 const bayer = [
@@ -293,7 +194,7 @@ const poolRy = 7;
 
 /**
  * screens.png: one row of `powerFrames` per cabinet in `cabinets`' order, each
- * frame the room around that cabinet with its screen in that step and its
+ * frame the room around that cabinet with its side lights lit and its
  * light on the navy carpet, `.` wherever the room is unchanged. The light is
  * an ellipse in front of the cabinet, dithered to at most every other pixel.
  */
@@ -307,20 +208,25 @@ export function powerSheetRows(cabinets: readonly CabinetPlace[]): string[] {
       });
     });
   }
-  const screenTop = cabinetArt.findIndex((row) => row.includes("S"));
-  const screenLeft = at(cabinetArt, screenTop, "cabinet row").indexOf("S");
   const sheet: string[] = [];
   for (const c of cabinets) {
     const left = c.rect.x - powerCabinetX;
     const band = Array.from({ length: powerFrameHeight }, () => "");
     for (const frame of powerFrames) {
       const grid = room.map((row) => Array.from(row));
-      screenStep(frame.screen, cabinetScreens[c.title]).forEach((row, y) => {
-        const gridRow = at(grid, c.rect.y + screenTop + y, "room row");
-        Array.from(row).forEach((px, x) => {
-          gridRow[c.rect.x + screenLeft + x] = px;
-        });
-      });
+      const [lit, trim] = cabinetColours[c.title];
+      for (let i = 0; i < frame.rail; i++) {
+        const edge = at(grid, c.rect.y + 5 + i, "cabinet rail");
+        const inset = i < 9 ? 2 : 1;
+        const tip = i === frame.rail - 1 && frame.name !== "on";
+        const colour = tip || frame.name === "bright" ? "w" : lit;
+        edge[c.rect.x + inset] = colour;
+        edge[c.rect.x + 15 - inset] = colour;
+      }
+      if (frame.glow > 0) {
+        const base = at(grid, c.rect.y + 22, "cabinet base");
+        for (let i = 3; i <= 12; i++) base[c.rect.x + i] = frame.glow === 1 ? trim : lit;
+      }
       const strength = glowStrength[frame.glow];
       const cx = c.rect.x + 7.5;
       const cy = c.rect.y + cabinetArt.length + 3;

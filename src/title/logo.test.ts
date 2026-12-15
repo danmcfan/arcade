@@ -1,76 +1,67 @@
 import { describe, expect, test } from "bun:test";
 import { sweetie } from "../ui/sweetie16.ts";
-import {
-  letterPitch,
-  titleBar,
-  titleLetterFaces,
-  titleScreenHeight,
-  titleScreenSpot,
-  titleScreenWidth,
-  titleWord,
-} from "../ui/titleArt.ts";
-import { backLights, logoOverlay, sheenPeriod, pulsePeriod } from "./logo.ts";
+import { titleLogo, titleLogoHeight, titleLogoWidth } from "../ui/titleArt.ts";
+import { backLights, controlOverlay, controlPeriod, logoOverlay, sheenPeriod, pulsePeriod } from "./logo.ts";
 
-const inLayer = (layer: typeof titleWord, x: number, y: number): string =>
-  layer.rows[y - layer.y]?.[x - layer.x] ?? ".";
-
-/** The left end of the white core of the bar's pulse on `tick`. */
 function pulseX(tick: number): number {
-  const lit = logoOverlay(tick).filter((p) => p.colour === sweetie.w && inLayer(titleBar, p.x, p.y) !== ".");
-  return Math.min(...lit.map((p) => p.x));
+  const core = logoOverlay(tick).filter((p) => p.y >= 60 && "Bc".includes(titleLogo[p.y]?.[p.x] ?? "."));
+  return Math.min(...core.map((p) => p.x));
 }
 
-/** What the cabinet's screen shows on `tick`. */
-function screenAt(tick: number): string {
-  return logoOverlay(tick)
-    .filter(
-      (p) =>
-        p.x >= titleScreenSpot.x &&
-        p.y >= titleScreenSpot.y &&
-        p.x < titleScreenSpot.x + titleScreenWidth &&
-        p.y < titleScreenSpot.y + titleScreenHeight,
-    )
-    .map((p) => `${p.x},${p.y},${p.colour}`)
-    .join();
-}
-
-describe("logoOverlay", () => {
-  test("the sheen lights letter faces white partway through its sweep, and only faces", () => {
-    const overlay = logoOverlay(Math.trunc(sheenPeriod / 5));
-    const white = overlay.filter((p) => p.colour === sweetie.w && "yor".includes(inLayer(titleWord, p.x, p.y)));
-    expect(white.length).toBeGreaterThan(0);
-  });
-
-  test("one sweep of the sheen crosses every letter of ARCADE", () => {
-    const litColumns = new Set<number>();
+describe("joystick marquee", () => {
+  test("one diagonal reflection travels through all six gold letters", () => {
+    const lit = new Set<number>();
     for (let tick = 0; tick < sheenPeriod; tick++) {
       for (const p of logoOverlay(tick)) {
-        if (p.colour === sweetie.w && "yor".includes(inLayer(titleWord, p.x, p.y))) litColumns.add(p.x);
+        if (p.y === 38 && p.colour === sweetie.w) lit.add(p.x);
       }
     }
-    for (let i = 0; i < 6; i++) {
-      // Each letter's face is one `letterPitch` from the last, from the word's left edge.
-      const left = titleWord.x + i * letterPitch;
-      const faceW = titleLetterFaces["A"]?.[0]?.length ?? 0;
-      expect([...litColumns].some((x) => x >= left && x < left + faceW)).toBe(true);
+    for (const x of [31, 58, 86, 116, 143, 169]) expect(lit.has(x)).toBe(true);
+  });
+  test("the joystick silhouette and transparent pixels are never painted over", () => {
+    for (let t = 0; t < sheenPeriod; t++) {
+      for (const { x, y } of logoOverlay(t)) {
+        expect(x >= 0 && x < titleLogoWidth && y >= 0 && y < titleLogoHeight).toBe(true);
+        expect(titleLogo[y]?.[x]).not.toBe(".");
+        expect(y < 30 && x >= 70 && x <= 124).toBe(false);
+      }
     }
   });
-
-  test("between sweeps no letter face changes", () => {
-    const overlay = logoOverlay(sheenPeriod - 1);
-    expect(overlay.some((p) => "yor".includes(inLayer(titleWord, p.x, p.y)))).toBe(false);
+  test("the gold face rests between sweeps", () => {
+    expect(logoOverlay(sheenPeriod - 1).some((p) => "yor".includes(titleLogo[p.y]?.[p.x] ?? "."))).toBe(false);
   });
-
-  test("the bar's pulse runs left to right", () => {
+  test("the light on the lower trim runs left to right independently of the lettering", () => {
     expect(pulseX(10)).toBeLessThan(pulseX(40));
-    expect(pulseX(pulsePeriod + 10)).toBe(pulseX(10));
+    expect(pulseX(10 + pulsePeriod)).toBe(pulseX(10));
   });
-
-  test("the cabinet's screen plays: it changes from tick to tick", () => {
-    expect(screenAt(0)).not.toBe(screenAt(12));
+  test("the wing highlights spread outwards in pairs", () => {
+    const wing = logoOverlay(12).filter((p) => p.y < 30);
+    expect(wing.some((p) => p.x < 70)).toBe(true);
+    expect(wing.some((p) => p.x > 124)).toBe(true);
   });
-
-  test("the back lights blink", () => {
+  test("sky glints twinkle behind the logo", () => {
     expect(backLights(0)).not.toEqual(backLights(30));
+  });
+});
+
+const ballLeft = (t: number): number =>
+  Math.min(
+    ...controlOverlay(t)
+      .filter((p) => p.y < 19 && p.colour === sweetie.r)
+      .map((p) => p.x),
+  );
+const flash = (t: number, x: number): boolean =>
+  controlOverlay(t).some((p) => p.y === 25 && p.x === x && p.colour === sweetie.w);
+
+describe("the moving controls", () => {
+  test("the ball moves left, then right, and returns to rest", () => {
+    expect(ballLeft(28)).toBeLessThan(ballLeft(60));
+    expect(controlOverlay(88)).toEqual([]);
+    expect(controlOverlay(35)).toEqual(controlOverlay(35 + controlPeriod));
+  });
+  test("the two caps depress separately and the stars pulse", () => {
+    expect([flash(30, 102), flash(30, 113)]).toEqual([true, false]);
+    expect([flash(70, 102), flash(70, 113)]).toEqual([false, true]);
+    expect(controlOverlay(12).filter((p) => p.x === 19).length).toBeGreaterThan(10);
   });
 });

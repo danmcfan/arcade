@@ -18,11 +18,11 @@ import {
   cabinetArt,
   carpetTile,
   powerFrameHeight,
+  powerCabinetX,
   powerFrames,
   powerFrameWidth,
   roomHeight,
   roomWidth,
-  screenGlass,
 } from "../src/ui/hubArt.ts";
 import {
   playerFrameHeight,
@@ -46,21 +46,26 @@ import {
   changeMachineSheetRows,
   employeeRows,
   hubPowerRows,
+  hubCabinets,
   hubRoomRows,
 } from "./gen-ui-art.ts";
 import { checkRows } from "./pixel-art.ts";
 import { confettiFrames, confettiSize, winArt } from "../src/ui/winArt.ts";
 import {
-  titleBar,
-  letterSide,
-  titleCabinet,
-  titleLogoHeight,
-  titleLogoWidth,
-  titleScreenFrames,
-  titleScreenHeight,
-  titleScreenWidth,
-  titleWord,
-} from "../src/ui/titleArt.ts";
+  brassMonkeyMarquee,
+  fireflyMarquee,
+  sweetSamMarquee,
+  marqueeHeight,
+  marqueeWidth,
+} from "../src/ui/marqueeArt.ts";
+import { titleLogo, titleLogoWidth, titleLogoHeight } from "../src/ui/titleArt.ts";
+import {
+  brassMonkeyPortrait,
+  fireflyPortrait,
+  sweetSamPortrait,
+  portraitIndex,
+  portraitSize,
+} from "../src/ui/portraitArt.ts";
 
 describe("UI art source", () => {
   test("every glyph is 7 rows of one width, made of # and .", () => {
@@ -151,15 +156,28 @@ describe("UI art source", () => {
     checkRows("room", hubRoomRows(), { w: roomWidth, h: roomHeight });
     checkRows("carpet tile", carpetTile, { w: 16, h: 16 });
     checkRows("desk", deskRows, { w: deskRect.w, h: deskRect.h });
-    // The cabinet template's slots: `1` to `4` its colours, `S` its screen; `k` and `w` are fixed.
-    checkRows("cabinet", cabinetArt, {}, { k: sweetie.k, w: sweetie.w, 1: "", 2: "", 3: "", 4: "", S: "" });
+    // The cabinet template's slots: `1` to `4` its colours; `k` and `w` are fixed.
+    checkRows("cabinet", cabinetArt, {}, { k: sweetie.k, w: sweetie.w, 1: "", 2: "", 3: "", 4: "" });
   });
 
   test("screens.png is a row of power frames per cabinet, in Sweetie 16 letters and .", () => {
-    checkRows("screen glass", screenGlass, { w: 8, h: 5 });
     const sheet = hubPowerRows();
     checkRows("screens", sheet, { w: powerFrames.length * powerFrameWidth, h: 3 * powerFrameHeight });
     expect([sheet[0]?.length, sheet.length]).toEqual([images.screens.width, images.screens.height]);
+  });
+
+  test("cabinet glass stays black through every rail animation frame", () => {
+    const sheet = hubPowerRows();
+    const room = hubRoomRows();
+    hubCabinets().forEach(({ rect }, i) => {
+      for (let y = 7; y < 12; y++) {
+        expect(room[rect.y + y]?.slice(rect.x + 4, rect.x + 12)).toBe("kkkkkkkk");
+        for (let j = 0; j < powerFrames.length; j++) {
+          const x = j * powerFrameWidth + powerCabinetX + 4;
+          expect(sheet[i * powerFrameHeight + y]?.slice(x, x + 8)).toBe("........");
+        }
+      }
+    });
   });
 
   test("every player frame is the player's 16x24 box, in Sweetie 16 letters and .", () => {
@@ -183,25 +201,30 @@ describe("UI art source", () => {
     for (const [id, rows] of Object.entries(prizeArt)) checkRows(id, rows);
   });
 
-  test("every title logo layer fits the logo, and every screen frame is the screen's size, in Sweetie 16 letters", () => {
-    for (const [name, layer] of Object.entries({ titleCabinet, titleBar, titleWord })) {
-      checkRows(name, layer.rows);
-      expect(layer.x + (layer.rows[0]?.length ?? 0)).toBeLessThanOrEqual(titleLogoWidth);
-      expect(layer.y + layer.rows.length).toBeLessThanOrEqual(titleLogoHeight);
-    }
-    titleScreenFrames.forEach((frame, i) => {
-      checkRows(`title screen ${i}`, frame, { w: titleScreenWidth, h: titleScreenHeight });
-    });
+  test("the joystick marquee fits its native frame with six separated letter tops", () => {
+    checkRows("title logo", titleLogo, { w: titleLogoWidth, h: titleLogoHeight });
+    const tops = titleLogo[38]?.match(/[wyor]+/gu) ?? [];
+    expect(tops).toHaveLength(6);
+    expect(tops.every((top) => top.length >= 20)).toBe(true);
+    expect(titleLogo.every((row) => row.startsWith("....") && row.endsWith("...."))).toBe(true);
   });
 
-  test("ARCADE's letters are evenly spaced, each block side showing, and the word is centred in the logo", () => {
-    const spans = faceSpans(titleWord.rows).map(([l, r]) => [titleWord.x + l, titleWord.x + r] as const);
-    expect(spans).toHaveLength(6);
-    const gaps = spans.slice(1).map(([l], i) => l - (spans[i]?.[1] ?? 0) - 1);
-    // Each face casts a 3-pixel side (two purple, one dark) to its right: a gap that wide shows it all.
-    expect(gaps).toEqual(gaps.map(() => letterSide));
-    const margin = { left: spans[0]?.[0] ?? 0, right: titleLogoWidth - 1 - ((spans[5]?.[1] ?? 0) + letterSide) };
-    expect(Math.abs(margin.left - margin.right)).toBeLessThanOrEqual(1);
+  test("all three title marks fit the cabinet strip with a clear edge", () => {
+    for (const [name, rows] of Object.entries({ brassMonkeyMarquee, sweetSamMarquee, fireflyMarquee })) {
+      checkRows(name, rows, { w: marqueeWidth, h: marqueeHeight });
+      expect(rows.every((row) => row.startsWith(".") && row.endsWith("."))).toBe(true);
+    }
+    expect([images.marquees.width, images.marquees.height]).toEqual([marqueeWidth, marqueeHeight * 3]);
+  });
+
+  test("each cabinet portrait has its own tile in the strip", () => {
+    const portraits = { brassMonkeyPortrait, sweetSamPortrait, fireflyPortrait };
+    for (const [name, rows] of Object.entries(portraits)) {
+      checkRows(name, rows, { w: portraitSize, h: portraitSize });
+      expect(rows.some((row) => row.includes("w"))).toBe(true);
+    }
+    expect(Object.values(portraitIndex).toSorted((a, b) => a - b)).toEqual([0, 1, 2]);
+    expect([images.portraits.width, images.portraits.height]).toEqual([3 * portraitSize, portraitSize]);
   });
 
   test("every title letter is 11x15 (the space only sets a width)", () => {
@@ -215,17 +238,3 @@ describe("UI art source", () => {
     }
   });
 });
-
-/** Each letter face's [left, right] columns in `rows`: runs of columns holding face colours (y, o, r), left to right. */
-function faceSpans(rows: readonly string[]): [number, number][] {
-  const width = rows[0]?.length ?? 0;
-  const face = (x: number): boolean => rows.some((row) => "yor".includes(row[x] ?? "."));
-  const spans: [number, number][] = [];
-  for (let x = 0; x < width; x++) {
-    if (!face(x)) continue;
-    const last = spans.at(-1);
-    if (last !== undefined && last[1] === x - 1) last[1] = x;
-    else spans.push([x, x]);
-  }
-  return spans;
-}

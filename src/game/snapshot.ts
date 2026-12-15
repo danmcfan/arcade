@@ -98,6 +98,8 @@ export interface GameSnapshot extends SceneSnapshotBase {
   arcade: ArcadeSnapshot;
   /** How the running minigame was started, or null in the hub (no Go original). */
   run: RunKindSnapshot | null;
+  /** Present only during the skippable cabinet title, before gameplay advances. */
+  cabinetTitleTick?: number;
   /** The menu over the minigame or the hub, or null (no Go original). */
   menu: GameMenu | null;
   /**

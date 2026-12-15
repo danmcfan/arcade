@@ -22,7 +22,7 @@ export interface Machine {
   /** Go `imageTitle`, by name; the LED scoreboard shows its name (src/arcade/ticker.ts). */
   title: ArcadeTitle;
   newSoftware: (highScore: number, prizes: readonly PrizeId[]) => Software;
-  /** Its screen: on while the player faces it. */
+  /** Its trim lights up while the player faces it. */
   screen: Screen;
 }
 

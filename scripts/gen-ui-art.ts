@@ -1,6 +1,6 @@
 // Build the UI pixel art from its ASCII source in src/ui/glyphs.ts:
 //
-//   bun run art      # writes src/assets/images/font.png, title-logo.png, icons.png, ticker.png, panel.png, cards.png, employee.png, change-machine.png, prizes.png, win.png, arcade.png, screens.png, player.png, hud.png and the retitled title cards
+//   bun run art      # writes src/assets/images/font.png, title-logo.png, marquees.png, portraits.png, icons.png, ticker.png, panel.png, cards.png, employee.png, change-machine.png, prizes.png, win.png, arcade.png, screens.png, player.png, hud.png and the retitled title cards
 //
 // font.png is one band of glyphs per ink colour (`inkOrder`), each band
 // `bandRows` rows of `sheetColumns` cells. icons.png is the menu icons from
@@ -11,7 +11,7 @@
 // src/ui/changeMachineArt.ts, prizes.png the hub's prize decorations from
 // src/ui/prizeArt.ts, win.png the arcade win's cake, trophy, balloons and
 // confetti from src/ui/winArt.ts. arcade.png is the hub room with its cabinets, scoreboard
-// and prize desk (src/ui/hubArt.ts), screens.png the cabinets' screens
+// and prize desk (src/ui/hubArt.ts), screens.png the cabinet lights
 // switching on and off, and player.png the player's sprite sheet
 // (src/ui/playerArt.ts), hud.png the HUDs' thick labels (src/ui/hudArt.ts). Each of `titleCards` is its title card (the source of
 // its cabinet's marquee lettering, scripts/gen-cabinets.ts) with the top line
@@ -69,7 +69,21 @@ import { iconRects, icons, iconSheetHeight, iconSheetWidth } from "../src/ui/ico
 import { cardArt, cardRects, cardSheetHeight, cardSheetWidth, panelFrame } from "../src/ui/panelArt.ts";
 import { sweetie } from "../src/ui/sweetie16.ts";
 import { tickerSheetRows } from "../src/ui/tickerArt.ts";
-import { titleBar, titleCabinet, titleLogoHeight, titleLogoWidth, titleWord } from "../src/ui/titleArt.ts";
+import {
+  portraitIndex,
+  portraitSize,
+  brassMonkeyPortrait,
+  fireflyPortrait,
+  sweetSamPortrait,
+} from "../src/ui/portraitArt.ts";
+import {
+  brassMonkeyMarquee,
+  sweetSamMarquee,
+  fireflyMarquee,
+  marqueeWidth,
+  marqueeHeight,
+} from "../src/ui/marqueeArt.ts";
+import { titleLogoHeight, titleLogoWidth, titleLogo } from "../src/ui/titleArt.ts";
 import { repoRoot } from "./repo-root.ts";
 import { imageOutput, type ImageOutput } from "./image-outputs.ts";
 import { blank, mirrorX, outline, paint, plot, recolour, toPng } from "./pixel-art.ts";
@@ -105,10 +119,27 @@ export function renderFont(): PNG {
   return png;
 }
 
-/** The title logo: the cabinet, then the bar, then the word over both. */
+/** The menu portraits, one tile per cabinet. */
+export function renderPortraits(): PNG {
+  const sheet = blank(portraitSize * 3, portraitSize);
+  paint(sheet, brassMonkeyPortrait, sweetie, portraitIndex.brassMonkey * portraitSize, 0);
+  paint(sheet, sweetSamPortrait, sweetie, portraitIndex.sweetSam * portraitSize, 0);
+  paint(sheet, fireflyPortrait, sweetie, portraitIndex.firefly * portraitSize, 0);
+  return sheet;
+}
+
+/** The three title marks use the same order as the character strip. */
+export function renderMarquees(): PNG {
+  const sheet = blank(marqueeWidth, marqueeHeight * 3);
+  paint(sheet, brassMonkeyMarquee, sweetie, 0, portraitIndex.brassMonkey * marqueeHeight);
+  paint(sheet, sweetSamMarquee, sweetie, 0, portraitIndex.sweetSam * marqueeHeight);
+  paint(sheet, fireflyMarquee, sweetie, 0, portraitIndex.firefly * marqueeHeight);
+  return sheet;
+}
+
 export function renderTitleLogo(): PNG {
   const png = blank(titleLogoWidth, titleLogoHeight);
-  for (const layer of [titleCabinet, titleBar, titleWord]) paint(png, layer.rows, sweetie, layer.x, layer.y);
+  paint(png, titleLogo, sweetie, 0, 0);
   return png;
 }
 
@@ -253,6 +284,8 @@ const imagesDir = "src/assets/images";
 /** Every generated UI image: its file, its size and how to draw it. Title cards are 160×144. */
 export const uiArtFiles: readonly ImageOutput[] = [
   imageOutput(join(imagesDir, "font.png"), fontSheetWidth, fontSheetHeight, renderFont),
+  imageOutput(join(imagesDir, "marquees.png"), marqueeWidth, marqueeHeight * 3, renderMarquees),
+  imageOutput(join(imagesDir, "portraits.png"), portraitSize * 3, portraitSize, renderPortraits),
   imageOutput(join(imagesDir, "title-logo.png"), titleLogoWidth, titleLogoHeight, renderTitleLogo),
   imageOutput(join(imagesDir, "icons.png"), iconSheetWidth, iconSheetHeight, renderIcons),
   imageOutput(join(imagesDir, "ticker.png"), tickerSheetRows()[0]?.length ?? 0, tickerSheetRows().length, renderTicker),

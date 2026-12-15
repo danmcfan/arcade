@@ -14,7 +14,14 @@ import { changeMachine, changeMachineFrameTicks, changeMachineHeight } from "../
 import { prizes } from "../src/arcade/prizes.ts";
 import { newScreen, screenFrame, updateScreen } from "../src/arcade/screen.ts";
 import { powerCabinetX, powerFrameHeight, powerFrameWidth, powerSheetRows } from "../src/ui/hubArt.ts";
-import { changeMachineFrames, employeeRows, hubCabinets, hubRoomRows } from "./gen-ui-art.ts";
+import {
+  changeMachineFrames,
+  employeeRows,
+  hubCabinets,
+  hubRoomRows,
+  renderMarquees,
+  renderPortraits,
+} from "./gen-ui-art.ts";
 import { blank, flipX, mirrorX, paint, plot, recolour, toPng, type Rows } from "./pixel-art.ts";
 import { playerFrames, playerFramesFor } from "../src/ui/playerArt.ts";
 import { beeEyes, flowers } from "../src/sweet-sam/art.ts";
@@ -32,8 +39,8 @@ import { nineSlice } from "../src/ui/nineSlice.ts";
 import { cardArt, cardCorner, panelCorner, panelFrame } from "../src/ui/panelArt.ts";
 import { greyLetters, mirroredPrizes, prizeArt } from "../src/ui/prizeArt.ts";
 import { tickerGlyphs, tickerInks, tickerRect } from "../src/ui/tickerArt.ts";
-import { titleBar, titleCabinet, titleWord } from "../src/ui/titleArt.ts";
-import { backLights, logoOverlay, sheenPeriod } from "../src/title/logo.ts";
+import { titleLogo } from "../src/ui/titleArt.ts";
+import { backLights, controlOverlay, logoOverlay, sheenPeriod } from "../src/title/logo.ts";
 import { confetti, winPlaces } from "../src/arcade/arcadeWin.ts";
 import { confettiFrames, confettiLetters, winArt } from "../src/ui/winArt.ts";
 
@@ -83,7 +90,7 @@ const hubLoop = { off: 40, on: 80, after: 40 } as const;
 
 /**
  * The hub room with the employee behind the desk, the player walking in
- * place in front of the middle cabinet through each facing as its screen
+ * place in front of the middle cabinet through each facing as its lighting
  * switches on and off on the game's own timing (src/arcade/screen.ts), drawn
  * from screens.png's frames (`powerSheetRows`).
  */
@@ -249,15 +256,15 @@ function prizeCounterFrames(): PNG[] {
 /** The title screen's top: the logo on the background, animating through one sheen (src/title/draw.ts). */
 function titleTop(): PNG[] {
   return Array.from({ length: sheenPeriod }, (_, tick) => {
-    const png = blank(192, 80);
+    const png = blank(192, 96);
     paint(
       png,
-      Array.from({ length: 80 }, () => "k".repeat(192)),
+      Array.from({ length: 96 }, () => "k".repeat(192)),
       sweetie,
     );
     for (const p of backLights(tick)) plot(png, p.x, p.y, p.colour);
-    for (const layer of [titleCabinet, titleBar, titleWord]) paint(png, layer.rows, sweetie, layer.x, layer.y + 2);
-    for (const p of logoOverlay(tick)) plot(png, p.x, p.y + 2, p.colour);
+    paint(png, titleLogo, sweetie, 0, 8);
+    for (const p of [...logoOverlay(tick), ...controlOverlay(tick)]) plot(png, p.x, p.y + 8, p.colour);
     return png;
   });
 }
@@ -312,6 +319,8 @@ export const scenes: readonly Scene[] = [
   },
   { name: "hub with every prize", sources: ["src/ui/prizeArt.ts"], render: () => hubFrames(paintPrizes) },
   { name: "hub on the arcade win", sources: ["src/ui/winArt.ts"], render: arcadeWinFrames },
+  { name: "marquees", sources: ["src/ui/marqueeArt.ts"], render: () => [renderMarquees()] },
+  { name: "portraits", sources: ["src/ui/portraitArt.ts"], render: () => [renderPortraits()] },
   { name: "title", sources: ["src/ui/titleArt.ts"], render: titleTop },
   { name: "sweet-sam flowers and bee eyes", sources: ["src/sweet-sam/art.ts"], render: flowersAndEyesRow },
 ];

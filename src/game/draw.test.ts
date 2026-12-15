@@ -1,3 +1,4 @@
+import { cabinetTitleTicks } from "./cabinetTitle.ts";
 import { inFrontOfChangeMachine } from "../arcade/changeMachine.ts";
 import { cakeRect, confettiTicks, trophyRect } from "../arcade/arcadeWin.ts";
 import { confettiSize } from "../ui/winArt.ts";
@@ -398,7 +399,7 @@ describe("hub draw", () => {
     expect(names).toEqual(["BRASSMONKEY", "FIREFLY"]);
   });
 
-  test("the faced cabinet's screen switches on over the room: its row of screens.png, a frame per step", () => {
+  test("the faced cabinet lights its side rails: its row of screens.png, a frame per step", () => {
     const game = newGame();
     for (let t = 0; t < 25; t++) game.step(input({ up: true }));
     const screen = (): unknown[] | undefined => {
@@ -591,6 +592,7 @@ describe("the arcade win", () => {
     for (let t = 0; t < 31; t++) game.step(input({ up: true }));
     game.step(input({ up: true, space: true }));
     const sw = defined(built[0]);
+    for (let t = 0; t < cabinetTitleTicks; t++) game.step(input());
     sw.points = houseHighScores.sweetSam + 100;
     sw.over = true;
     for (const keys of [{}, { space: true }, {}, { space: true }, {}]) game.step(input(keys));
@@ -691,6 +693,7 @@ function atCabinet(tokens = 5): Game {
   const game = newGame(null, tokens);
   for (let t = 0; t < 31; t++) game.step(input({ up: true }));
   game.step(input({ up: true, space: true }));
+  for (let t = 0; t < cabinetTitleTicks; t++) game.step(input());
   return game;
 }
 function tapKeys(game: Game, ...keys: (keyof Input)[]): void {
@@ -699,6 +702,30 @@ function tapKeys(game: Game, ...keys: (keyof Input)[]): void {
     game.step(input());
   }
 }
+
+describe("cabinet titles", () => {
+  test.each([
+    ["brassMonkey", -40, 0, "CLEAR THE GIRDER"],
+    ["sweetSam", 0, 1, "CATCH A BEE"],
+    ["firefly", 40, 2, "HIT ALL 8 IN A WAVE"],
+  ] as const)("%s draws its own wordmark, portrait and goal before play", (name, offset, tile, goal) => {
+    const game = newGame();
+    for (let t = 0; t < 31; t++) game.step(input({ up: true }));
+    for (let t = 0; t < Math.abs(offset); t++) game.step(input({ left: offset < 0, right: offset > 0 }));
+    game.step(input({ up: true, space: true }));
+    const r = recordingSurface();
+    game.draw(r.surface);
+    expect(game.snapshot()).toMatchObject({ software: name, cabinetTitleTick: 0 });
+    expect(r.calls).toContainEqual(["draw", "marquees", 0, tile * 52, 204, 52, 18, 20]);
+    expect(r.calls).toContainEqual(["draw", "portraits", tile * 64, 0, 64, 64, 56, 69]);
+    expect(r.text()).toContain(goal);
+    expect(r.clips).toEqual([cabinetScreen]);
+    expect(built[0]?.margins).toEqual([]);
+    tapKeys(game, "escape");
+    expect(game.snapshot().menu).toBe("paused");
+    expect(game.snapshot().cabinetTitleTick).toBeUndefined();
+  });
+});
 
 describe("menus over a minigame", () => {
   test("the minigame pause menu draws over the dimmed minigame: Resume, Controls, Quit game (no tickets)", () => {
@@ -741,6 +768,8 @@ describe("menus over a minigame", () => {
     for (const [menu, game] of shown) {
       const r = recordingSurface();
       game.draw(r.surface);
+      const portraits = r.calls.filter((call) => call[1] === "portraits");
+      expect(portraits).toEqual([["draw", "portraits", 64, 0, 64, 64, 88, expect.any(Number)]]);
       expect([menu, r.clips]).toEqual([menu, [cabinetScreen]]);
       expect([menu, r.boxes.filter((b) => !inside(b))]).toEqual([menu, []]);
     }
@@ -756,6 +785,7 @@ describe("menus over a minigame", () => {
     const r = recordingSurface();
     game.draw(r.surface);
     expect(r.dimmed()).toEqual([16, 16, 224, 256]);
+    expect(r.calls).toContainEqual(["draw", "portraits", 0, 0, 64, 64, 96, expect.any(Number)]);
   });
 
   test("Controls lists the minigame's three controls", () => {

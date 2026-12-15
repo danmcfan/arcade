@@ -1,6 +1,6 @@
 // Port of internal/arcade/update.go, plus the token a cabinet start costs, the
 // prize counter (solid, opened with Space while facing it), and the cabinet
-// screens switching on while the player faces them, and the change machine
+// rails lighting up while the player faces them, and the change machine
 // (solid, Space while facing it trades tickets for a token). Go's hub melody is now
 // the faced cabinet's own attract loop.
 
@@ -80,7 +80,7 @@ function facesCounter(s: State): boolean {
 /** What the player faces that the action key works: a cabinet, by title, the prize desk or the change machine. */
 export type Faced = ArcadeTitle | "prizeCounter" | "changeMachine";
 
-/** What the LED scoreboard names (src/arcade/ticker.ts): the cabinet whose screen is on, the prize desk or the change machine; nothing while the prize counter menu is open. */
+/** What the LED scoreboard names (src/arcade/ticker.ts): the cabinet whose rails are lit, the prize desk or the change machine; nothing while the prize counter menu is open. */
 export function faced(s: State, menuOpen: boolean): Faced | null {
   if (menuOpen) return null;
   if (s.melodyPlaying) return s.imageTitle;

@@ -4,6 +4,8 @@
 import { imageAsset } from "./image.ts";
 
 import fontUrl from "../assets/images/font.png";
+import marqueesUrl from "../assets/images/marquees.png";
+import portraitsUrl from "../assets/images/portraits.png";
 import titleLogoUrl from "../assets/images/title-logo.png";
 import iconsUrl from "../assets/images/icons.png";
 import tickerUrl from "../assets/images/ticker.png";
@@ -72,6 +74,8 @@ import sweetSamIntermissionUrl from "../assets/images/sweet-sam/intermission.png
 
 export const images = {
   font: imageAsset(fontUrl, 128, 224),
+  marquees: imageAsset(marqueesUrl, 204, 156),
+  portraits: imageAsset(portraitsUrl, 192, 64),
   titleLogo: imageAsset(titleLogoUrl, 192, 72),
   icons: imageAsset(iconsUrl, 23, 9),
   ticker: imageAsset(tickerUrl, 145, 30),

@@ -1,3 +1,4 @@
+import { cabinetTitleTicks } from "./cabinetTitle.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { sounds as soundTable } from "../engine/assets.ts";
 import { addSoundListener, type SoundEvent } from "../engine/audio.ts";
@@ -217,7 +218,7 @@ describe("snapshot", () => {
   test("inside a software, sw is that software's snapshot", () => {
     const { game } = newGame();
     enterBrassMonkey(game);
-    run(game, 3);
+    run(game, cabinetTitleTicks + 3);
     const s = snap(game);
     expect(s.software).toBe("brassMonkey");
     expect(s.sw).toEqual({ ...fakeBrassMonkeySnapshot, x: 3 });
@@ -326,10 +327,29 @@ describe("entering and leaving software", () => {
       "play:sweetStart",
       "pause:hub",
     ]);
+    expect(s.cabinetTitleTick).toBe(0);
+    run(game, cabinetTitleTicks - 1, { space: true });
+    expect(snap(game).cabinetTitleTick).toBe(cabinetTitleTicks - 1);
+    game.step(input());
+    expect(snap(game).cabinetTitleTick).toBeUndefined();
     expect(built[0]?.updates).toEqual([]);
     game.step(input({ left: true }));
     expect(built[0]?.updates).toEqual([input({ left: true })]);
     expect(snap(game).arcade.player.x).toBe(80); // hub frozen while the software runs
+  });
+
+  test("a fresh Space skips the title once, without a second charge or an action in play", () => {
+    const { game, built } = newGame();
+    enterSweetSam(game);
+    game.step(input());
+    game.step(input({ space: true }));
+    expect(snap(game).cabinetTitleTick).toBeUndefined();
+    expect(snap(game).arcade.tokens).toBe(4);
+    game.step(input({ space: true }));
+    expect(built[0]?.updates).toEqual([NO_INPUT]);
+    game.step(input());
+    game.step(input({ space: true }));
+    expect(built[0]?.updates.at(-1)?.space).toBe(true);
   });
 
   test("Escape in the hub does nothing special", () => {
@@ -372,7 +392,7 @@ describe("entering and leaving software", () => {
     const first = built[0];
     if (first === undefined) throw new Error("sweetSam not built");
     first.points = 500;
-    run(game, 2);
+    run(game, cabinetTitleTicks + 2);
     expect(snap(game).arcade.highScores.sweetSam).toBe(0); // not over yet
     first.over = true;
     game.step(input());
@@ -386,6 +406,7 @@ describe("entering and leaving software", () => {
     const second = built[1];
     if (second === undefined) throw new Error("second sweetSam not built");
     expect(second.highScore).toBe(houseHighScores.sweetSam);
+    run(game, cabinetTitleTicks);
     second.points = 200;
     second.over = true;
     game.step(input());
@@ -464,7 +485,7 @@ describe("minigame pause menu", () => {
   test("Esc opens it over the minigame: no update that tick, the tick still counts, sounds pause", () => {
     const { game, built } = newGame();
     enterSweetSam(game);
-    run(game, 3);
+    run(game, cabinetTitleTicks + 3);
     const tick = snap(game).tick;
     game.step(input({ escape: true, left: true }));
     const s = snap(game);
@@ -519,6 +540,7 @@ function endRun(
     player: { x: 80, y: 92, dir: "DOWN" },
   });
   enterSweetSam(g.game);
+  run(g.game, cabinetTitleTicks);
   const sw = defined(g.built[0]);
   sw.points = points;
   sw.over = true;
@@ -537,6 +559,7 @@ describe("payout", () => {
       expect(snap(game).arcade.tokens).toBe(0);
       expect(snap(game).menu).toBeNull();
       expect(snap(game).run).toBe(tokens === 2 ? "paid" : "free");
+      expect(snap(game).cabinetTitleTick).toBeUndefined();
       expect(built).toHaveLength(2);
       game.step(input({ space: true }));
       expect(snap(game).arcade.tickets).toBe(tokens === 0 ? 0 : 14);

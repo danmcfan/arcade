@@ -14,6 +14,9 @@ export type RowsValue = Rows | readonly Rows[];
 export const artSources = [
   "src/ui/glyphs.ts",
   "src/ui/hubArt.ts",
+  "src/ui/titleArt.ts",
+  "src/ui/portraitArt.ts",
+  "src/ui/marqueeArt.ts",
   "src/ui/deskArt.ts",
   "src/ui/employeeArt.ts",
   "src/ui/playerArt.ts",

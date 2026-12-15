@@ -1,5 +1,5 @@
 // The hub's LED scoreboard (#72): the token and ticket counts as part of the
-// room, on the board under the ceiling's neon tube. While a cabinet's screen
+// room, on the board under the ceiling's neon tube. While a cabinet marquee
 // is on, the board shows that cabinet's name and INTERACT TO PLAY instead,
 // or, once the cabinet is beaten, its HI and a gold star at the top right;
 // facing the prize desk, it shows PRIZE COUNTER and INTERACT (#136); facing

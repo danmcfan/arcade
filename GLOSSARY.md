@@ -17,7 +17,7 @@ An arcade machine: one in the hub that the player steps up to, and the same mach
 _Avoid_: machine (in prose), arcade box
 
 **Attract loop**:
-The few bars of its game a cabinet plays, quietly and on repeat, while the player faces it and its screen is on. In code, `attractSounds`; the hub's state still calls it `melodyPlaying`, after the Go melody it replaced.
+The few bars of its game a cabinet plays, quietly and on repeat, while the player faces it and its rails are lit. In code, `attractSounds`; the hub's state still calls it `melodyPlaying`, after the Go melody it replaced.
 _Avoid_: melody (in prose), jingle
 
 **Hub song**:

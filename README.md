@@ -31,7 +31,7 @@ Saving up for something? Press **P** at the counter to pin a prize. The payout s
 
 ## How to play
 
-Face a cabinet to hear a few bars of its theme. Watch the scoreboard for your best score, the house score and a stamp challenge. Press **Space** to spend a token and play.
+Face a cabinet to hear a few bars of its theme. Watch the scoreboard for your best score, the house score and a stamp challenge. Press **Space** to spend a token and play. Each cabinet shows its title and stamp goal for 2.4 seconds. Press Space again to skip it. Replays go straight into the game.
 
 | Keys                | Action                                |
 | ------------------- | ------------------------------------- |
@@ -63,7 +63,7 @@ Arcade started as a [Go game compiled to WebAssembly](docs/adr/0001-typescript-a
 
 - **One clock for all three games.** The [game loop](src/engine/loop.ts) advances 60 ticks per second, independent of the display’s refresh rate. Visual effects use a [separate random sequence](src/engine/rng.ts), so adding particles won’t change where a bee turns. The GIFs above came from scripted inputs on the live game, sampled every other tick through its [test hook](src/engine/testhook.ts).
 - **A shared wallet.** Each [cabinet](src/game/minigames.ts) declares its controls, prizes and how to start a run. The [wallet](src/arcade/wallet.ts) handles payouts and high scores. The [Sweet Sam rules](src/sweet-sam/advantages.ts) set the Smoke Bomb’s duration to 300 ticks.
-- **Art and sound from text.** The [bear and bees](src/sweet-sam/art.ts) are grids of letters in GrafxKid’s [Sweetie 16](https://lospec.com/palette-list/sweetie-16) palette. The [chiptunes](src/ui/sounds.ts) are sequences of notes. Bun scripts generate PNGs and WAVs, and tests catch any drift between the source and the committed files.
+- **Art and sound from text.** The [bear and bees](src/sweet-sam/art.ts) are grids of letters in GrafxKid’s [Sweetie 16](https://lospec.com/palette-list/sweetie-16) palette. The joystick logo, game titles and portraits started as generated artwork and use the same palette. The [chiptunes](src/ui/sounds.ts) are sequences of notes. Bun scripts generate PNGs and WAVs, and tests catch any drift between the source and the committed files.
 
 Explore [Brass Monkey](src/brass-monkey/) · [Sweet Sam](src/sweet-sam/) · [Firefly](src/firefly/) · [Design decisions](docs/adr/) · [Port notes](docs/port-notes.md)
 
