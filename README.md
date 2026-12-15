@@ -1,81 +1,99 @@
-# Arcade
+<h1 align="center">
+  <a href="https://arcade.dannyobrien.dev/"><img src="src/assets/images/title-logo.png" alt="Arcade"></a>
+</h1>
 
-**[▶ Play it in your browser](https://arcade.dannyobrien.dev/)** · [![Check and deploy](https://github.com/danmcfan/arcade/actions/workflows/deploy.yml/badge.svg)](https://github.com/danmcfan/arcade/actions/workflows/deploy.yml)
+<p align="center">
+  Walk into a pixel-art arcade with five tokens and three high scores to beat.<br>
+  <strong><a href="https://arcade.dannyobrien.dev/">Play Arcade in your browser</a></strong> · Keyboard required
+</p>
 
-Pixel art games within a game. Walk around an arcade, step up to a cabinet, and play the minigame inside.
+|                                                               Brass Monkey                                                               |                                                       Sweet Sam                                                        |                                                              Firefly                                                              |
+| :--------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/media/brass-monkey.gif" width="240" alt="The robot monkey jumps rolling gears, climbs the ladders and reaches the exit."> | <img src="docs/media/sweet-sam.gif" width="240" alt="Sam eats a honey pot and catches three sleepy bees in the maze."> | <img src="docs/media/firefly.gif" width="240" alt="The firefly weaves under diving insects and fires sparks into the formation."> |
+|                                          Jump over gears and climb out of the gnome’s factory.                                           |                               Eat the honey drops. Grab a honey pot and chase the bees.                                |                                      Dodge swooping owls and fire sparks at moths and wasps.                                      |
+|                                                             Beat **25,000**                                                              |                                                    Beat **30,000**                                                     |                                                          Beat **40,000**                                                          |
 
-<p align="center"><img src="docs/media/hub.gif" alt="Touring the arcade hub: each cabinet, the change machine, back to the prize counter" width="480"></p>
+## The prize counter
 
-| Sweet Sam                                                                                                                                 | Firefly                                                                                                           | Brass Monkey                                                                                                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/media/sweet-sam.gif" alt="Sweet Sam: the bear eats honey drops, then a honey pot, and chases the scared bees" width="240"> | <img src="docs/media/firefly.gif" alt="Firefly: the firefly clears stage 1, dodging dives and shots" width="240"> | <img src="docs/media/brass-monkey.gif" alt="Brass Monkey: the monkey climbs the girder floor, jumping gears, to the exit door" width="240"> |
-| A Pac-Man-like maze: a bear eats its way past bees, true to the arcade original.                                                          | A Galaga-like shooter: a firefly takes on swooping moths, wasps and owls.                                         | A Donkey Kong-like climb: a brass robot monkey escapes a gnome's factory.                                                                   |
+<img align="right" src="docs/media/hub.gif" width="320" alt="Walking from Firefly to the prize counter, buying a Smoke Bomb for 50 tickets and returning to Sweet Sam.">
 
-Win tickets on paid plays and spend them at the prize counter. Press **P** on a prize to track it at payout. Space finishes the count, then the arrows choose between returning to the room and replaying. A replay costs one token. When you run out, free play still earns stamps and high scores.
+A good run in **Firefly** can get you out of a tight spot in **Sweet Sam**.
 
-Light up each cabinet by earning its stamp. Collect all three for a set of gold crowns. Beat all three house high scores for the arcade win. The browser saves your room, stamps, prize goal and best scores.
+The 61 tickets in this clip came from a 15,350-point Firefly run. At the counter, 50 buy a **Smoke Bomb** for Sweet Sam. Now you can press **Space** once per life to hide from the bees for five seconds.
 
-- **Sweet Sam** earns a stamp for catching a bee. With the Smoke Bomb, press Space to hide once per life.
-- **Firefly** earns a stamp for hitting all eight enemies in a single challenge wave. Hold Space to fire. With the Firecracker, tap Up twice on a regular stage to clear the sky. Start each run with one charge and earn another with 16 hits in a Challenging Stage.
-- **Brass Monkey** earns a stamp for clearing the girder floor. Press Space to jump or skip a repeat intro. Hold Down by a wrench to trade jumping and climbing for ten seconds of smashing hazards.
+Each cabinet has three prizes. Once you buy one, it hangs on the wall by that cabinet and works on every future run.
 
-## Controls
+Saving up for something? Press **P** at the counter to pin a prize. The payout screen will show how close you are.
 
-| Key               | Action                                            |
-| ----------------- | ------------------------------------------------- |
-| WASD / arrow keys | Move; choose in menus                             |
-| Space             | Interact, use an ability or confirm in menus      |
-| P                 | Pin or unpin a prize at the counter               |
-| Esc               | Leave a minigame; in the hub, open the pause menu |
+<br clear="right">
 
-It needs a keyboard; phones and tablets get a notice instead.
+## How to play
 
-## How it's made
+Face a cabinet to hear a few bars of its theme. Watch the scoreboard for your best score, the house score and a stamp challenge. Press **Space** to spend a token and play.
 
-- **TypeScript on a plain `<canvas>`.** No game engine, no framework and no runtime dependencies: just a fixed 60-ticks-per-second loop over Canvas 2D.
-- **Art and music written as code.** Every sprite, the hub room, the pixel font and the title logo are rows of palette letters or ASCII in the source, in the [Sweetie 16](https://lospec.com/palette-list/sweetie-16) palette by GrafxKid. The title music and menu sounds are chiptune written as notes. Generator scripts turn them into PNGs and WAVs, and a test fails if the committed files drift from their source.
-- **Deterministic and testable.** Seeded RNG and fixed ticks mean a game plays out the same way every time. With `?debug` in the URL, a test hook can step frames, script input and read state, which drives the browser checks and the GIFs on this page: each is a played run stepped one tick at a time, every frame captured.
-- **[Bun](https://bun.sh/)** builds, serves and tests it. Every push to `main` runs the full check (strict `tsc`, Oxlint, Prettier, knip, tests, build) and then deploys to GitHub Pages.
-- **A port.** It started as a Go game and was ported to TypeScript. `docs/port-notes.md` records the differences.
+| Keys                | Action                                |
+| ------------------- | ------------------------------------- |
+| Arrow keys or WASD  | Move or choose a menu item            |
+| Space, E or Enter   | Play, interact, jump, fire or confirm |
+| P                   | Pin or unpin a prize at the counter   |
+| Esc, Q or Backspace | Pause or go back                      |
 
-## Run it locally
-
-Requires [Bun](https://bun.sh/) 1.4.2.
-
-```sh
-bun install
-bun run dev      # http://localhost:3000 with hot reload
-bun test
-```
+**Beat the house score on all three cabinets to win the arcade.** Each cabinet also has a stamp to earn. Complete its challenge and finish the run to light up the cabinet. All three stamps unlock gold crowns.
 
 <details>
-<summary>All scripts</summary>
+<summary>Stamp challenges, special moves and replays</summary>
 
-```sh
-bun run build    # production bundle in dist/
-bun run preview  # serve dist/
-bun run check    # typecheck, lint, format check, knip, tests and build, as CI does
-bun run format   # rewrite files in Prettier style
-bun run art      # regenerate the pixel art PNGs from their source
-bun run sounds   # regenerate the title music and menu sounds
-bun run pixel    # inspect art: rows, colours, before/after sheets
-```
+- **Brass Monkey** — Clear the girder floor for the stamp. Press Space to jump or skip a repeat intro. Hold Down by a wrench to smash hazards for ten seconds. You can’t jump or climb while swinging it.
+- **Sweet Sam** — Catch one bee for the stamp. Eat a honey pot first, then catch more sleepy bees in a row to double the points with each catch.
+- **Firefly** — Hit all eight enemies in one challenge wave for the stamp. Hold Space to fire. With the Firecracker prize, tap Up twice on a regular stage to clear the sky. You start each run with one charge and can refill it with 16 hits in a Challenging Stage.
 
-`?scene=game` skips the title screen. `?debug` installs the `window.__arcade` test hook (contract: `src/engine/testhook.ts`), and Shift+P toggles hitboxes and a debug panel.
+Each token buys one run, including replays. Finish it for one ticket per 250 points, with a minimum of one. Quitting early forfeits the payout. Press Space to skip the count, then use Left or Right to choose the hub or a replay and Space to confirm.
+
+**Out of tokens?** Free play still earns stamps and high scores but pays no tickets. The change machine on the right sells tokens for five tickets each. If you’re out of tokens and have fewer than five tickets, it takes whatever you have left, even zero.
 
 </details>
 
-## Project layout
+**Continue** restores your position, wallet, stamps, prize goal and high scores in the same browser. A run in progress ends when you close the tab.
 
-- `src/engine/`: canvas drawing, input, audio, assets, RNG, scaling, test hook
-- `src/game/`: the top-level loop (hub plus active minigame) and scenes
-- `src/title/`: title screen, intro, pause menu and save
-- `src/ui/`: pixel font, logo, hub and player art, sounds
-- `src/arcade/`: the hub
-- `src/sweet-sam/`, `src/firefly/`, `src/brass-monkey/`: the minigames
-- `scripts/`: art and sound generators and the browser capture harness
-- `docs/`: design records (`docs/adr/`), port notes, and the workflow docs for coding agents (`docs/agents/`)
+## Inside the cabinets
 
-## License
+Arcade started as a [Go game compiled to WebAssembly](docs/adr/0001-typescript-and-bun-on-canvas.md). The browser version runs on TypeScript and Canvas 2D with no runtime dependencies.
 
-[MIT](LICENSE)
+- **One clock for all three games.** The [game loop](src/engine/loop.ts) advances 60 ticks per second, independent of the display’s refresh rate. Visual effects use a [separate random sequence](src/engine/rng.ts), so adding particles won’t change where a bee turns. The GIFs above came from scripted inputs on the live game, sampled every other tick through its [test hook](src/engine/testhook.ts).
+- **A shared wallet.** Each [cabinet](src/game/minigames.ts) declares its controls, prizes and how to start a run. The [wallet](src/arcade/wallet.ts) handles payouts and high scores. The [Sweet Sam rules](src/sweet-sam/advantages.ts) set the Smoke Bomb’s duration to 300 ticks.
+- **Art and sound from text.** The [bear and bees](src/sweet-sam/art.ts) are grids of letters in GrafxKid’s [Sweetie 16](https://lospec.com/palette-list/sweetie-16) palette. The [chiptunes](src/ui/sounds.ts) are sequences of notes. Bun scripts generate PNGs and WAVs, and tests catch any drift between the source and the committed files.
+
+Explore [Brass Monkey](src/brass-monkey/) · [Sweet Sam](src/sweet-sam/) · [Firefly](src/firefly/) · [Design decisions](docs/adr/) · [Port notes](docs/port-notes.md)
+
+## Run locally
+
+With [Bun](https://bun.sh/) 1.4.2 installed, run these commands from the repository root.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open `http://localhost:3000`. Add `?scene=game` to start in the arcade room or `?debug` to expose `window.__arcade`. Press Shift+P to toggle hitboxes and the debug panel.
+
+<details>
+<summary>Tests, builds and asset tools</summary>
+
+```sh
+bun test         # test game logic without a browser
+bun run check    # typecheck, lint, check formatting and unused code, test and build
+bun run build    # bundle the game into dist/
+bun run preview  # serve the production build
+bun run format   # format the source
+bun run art      # regenerate pixel art
+bun run sounds   # regenerate music and sound effects
+bun run pixel    # inspect sprites and compare changes
+```
+
+Every push to `main` runs the full check before deploying to GitHub Pages.
+
+[![Check and deploy](https://github.com/danmcfan/arcade/actions/workflows/deploy.yml/badge.svg)](https://github.com/danmcfan/arcade/actions/workflows/deploy.yml)
+
+</details>
+
+[MIT License](LICENSE) · Danny O’Brien
