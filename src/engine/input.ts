@@ -4,7 +4,7 @@ export type Direction = "UP" | "DOWN" | "LEFT" | "RIGHT";
 export type Axis = "VERTICAL" | "HORIZONTAL";
 
 /**
- * One tick of input. Everything is **held** state except `shiftP`, which is
+ * One tick of input. Everything is **held** state except the two P shortcuts. `shiftP` is
  * "Shift held and P just pressed this tick". Scenes that need other edges
  * derive them from the previous tick's `Input`.
  */
@@ -16,6 +16,8 @@ export interface Input {
   space: boolean;
   escape: boolean;
   shiftP: boolean;
+  /** Fresh P press at the counter. */
+  pin?: boolean;
 }
 
 export const NO_INPUT: Readonly<Input> = Object.freeze({
@@ -80,6 +82,7 @@ export function readInput(pressed: ReadonlySet<string>, justPressed: ReadonlySet
     right: pressed.has("KeyD") || pressed.has("ArrowRight"),
     space: pressed.has("Space") || pressed.has("Enter") || pressed.has("NumpadEnter") || pressed.has("KeyE"),
     escape: pressed.has("Escape") || pressed.has("Backspace") || pressed.has("KeyQ"),
+    ...(justPressed.has("KeyP") && !pressed.has("ShiftLeft") && !pressed.has("ShiftRight") ? { pin: true } : {}),
     shiftP: (pressed.has("ShiftLeft") || pressed.has("ShiftRight")) && justPressed.has("KeyP"),
   };
 }
@@ -101,7 +104,7 @@ export class MenuKeys {
 
   /** Feed this tick's raw input; call once per tick. */
   read(i: Input): { edges: MenuEdges; anyPressed: boolean } {
-    const pressed = (k: keyof Input): boolean => i[k] && !this.prev[k];
+    const pressed = (k: keyof Input): boolean => i[k] === true && this.prev[k] !== true;
     const edges: MenuEdges = {
       up: pressed("up"),
       down: pressed("down"),
@@ -118,12 +121,12 @@ export class MenuKeys {
   /** Hide the keys held in `i` (default: the last input read) until each is released. */
   maskHeld(i: Input = this.prev): void {
     this.masked.clear();
-    for (const k of INPUT_KEYS) if (i[k]) this.masked.add(k);
+    for (const k of INPUT_KEYS) if (i[k] === true) this.masked.add(k);
   }
 
   /** `i` with the hidden keys released; a key that is up is no longer hidden. */
   unmasked(i: Input): Input {
-    for (const k of this.masked) if (!i[k]) this.masked.delete(k);
+    for (const k of this.masked) if (i[k] !== true) this.masked.delete(k);
     const out = { ...i };
     for (const k of this.masked) out[k] = false;
     return out;

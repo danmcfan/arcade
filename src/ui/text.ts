@@ -2,6 +2,7 @@
 // come from font.png (generated from ./glyphs.ts); boxes are plain filled
 // rects in the Sweetie 16 palette.
 
+import { sweetie } from "./sweetie16.ts";
 import { imageFont, imagePanel } from "../engine/assets.ts";
 import { sub } from "../engine/image.ts";
 import type { Surface } from "../engine/surface.ts";
@@ -75,6 +76,18 @@ export function drawPanel(screen: Surface, x: number, y: number, w: number, h: n
   drawNineSlice(screen, imagePanel, panelCorner, x, y, w, h);
 }
 
+/** Marquee lights framing a panel heading. */
+export function drawHeading(screen: Surface, label: string, cx: number, y: number): void {
+  const half = Math.ceil(textWidth(label) / 2);
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const x = cx + sign * (half + 7 + 4 * i);
+      screen.fillRect(x - 1, y + 2, 2, 3, i === 0 ? sweetie.c : i === 1 ? sweetie.B : sweetie.b);
+    }
+  }
+  drawTextCentered(screen, label, cx, y, "yellow");
+}
+
 /** Height of a key cap drawn by `drawKey`. */
 export const keyHeight = 11;
 
@@ -86,11 +99,12 @@ export function keyWidth(label: string): number {
 /** A keyboard key with `label` on it; returns its width. */
 export function drawKey(screen: Surface, label: string, x: number, y: number): number {
   const w = keyWidth(label);
-  screen.fillRect(x + 1, y, w - 2, keyHeight - 1, "#566c86");
-  screen.fillRect(x, y + 1, 1, keyHeight - 3, "#566c86");
-  screen.fillRect(x + w - 1, y + 1, 1, keyHeight - 3, "#566c86");
-  screen.fillRect(x + 1, y + keyHeight - 2, w - 2, 1, "#333c57");
-  screen.fillRect(x + 2, y + 1, w - 4, keyHeight - 4, "#333c57");
+  screen.fillRect(x + 1, y, w - 2, keyHeight - 1, sweetie.B);
+  screen.fillRect(x, y + 1, 1, keyHeight - 3, sweetie.B);
+  screen.fillRect(x + w - 1, y + 1, 1, keyHeight - 3, sweetie.B);
+  screen.fillRect(x + 1, y + keyHeight - 2, w - 2, 1, sweetie.n);
+  screen.fillRect(x + 2, y + 1, w - 4, keyHeight - 4, sweetie.n);
+  screen.fillRect(x + 2, y, w - 4, 1, sweetie.c);
   drawText(screen, label, x + 3, y + 1, "white");
   return w;
 }

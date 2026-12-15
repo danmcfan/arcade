@@ -280,10 +280,10 @@ describe("the maze art matches the game's maze", () => {
 });
 
 describe("the maze's wax", () => {
-  test("is solid yellow with an orange border: only y, o, the background k and the white door and labels", () => {
+  test("has a yellow lip, amber center and red shadow against the background and white labels", () => {
     const used = new Set<string>();
     for (let y = 0; y < mazeHeight; y++) for (let x = 0; x < mazeWidth; x++) used.add(mazeLetter(x, y));
-    expect([...used].toSorted()).toEqual(["k", "o", "w", "y"]);
+    expect([...used].toSorted()).toEqual(["k", "o", "r", "w", "y"]);
   });
 
   test("outer corners are rounded and the border hugs the curve", () => {

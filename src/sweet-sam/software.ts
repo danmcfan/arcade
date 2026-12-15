@@ -9,7 +9,7 @@ import { playSound } from "../engine/audio.ts";
 import type { FixedViewport } from "../game/software.ts";
 import type { SweetSamDialSnapshot, SweetSamSnapshot } from "../game/snapshot.ts";
 import { CameraSystem } from "./camera.ts";
-import { ParticleSystem } from "./particle.ts";
+import { ParticleSystem, particleColorCyan } from "./particle.ts";
 import { cabinetHeight, cabinetWidth } from "../ui/cabinet.ts";
 import { type DigitReel } from "../ui/digitReel.ts";
 import { ScoreDials } from "../ui/dials.ts";
@@ -27,6 +27,11 @@ import { noAdvantages, type SweetSamAdvantages } from "./advantages.ts";
 export class SweetSamSoftware implements FixedViewport {
   readonly name = "sweetSam";
 
+  private caught = false;
+  private readonly hasSmoke: boolean;
+  earnedStamp(): boolean {
+    return this.caught;
+  }
   readonly camera = new CameraSystem();
   readonly particles = new ParticleSystem();
   readonly level: Level;
@@ -35,6 +40,7 @@ export class SweetSamSoftware implements FixedViewport {
 
   /** `setup` starts the Level mid-PLAY from a described position (level.ts). */
   constructor(highscore: number, advantages: Readonly<SweetSamAdvantages> = noAdvantages, setup?: LevelSetup) {
+    this.hasSmoke = advantages.smokeBombs > 0;
     this.dials = new ScoreDials(highscore, scoreDialsAt);
     this.level = new Level(
       advantages,
@@ -48,17 +54,27 @@ export class SweetSamSoftware implements FixedViewport {
   private effect(e: LevelEffect): void {
     switch (e.kind) {
       case "sound":
+        if (e.sound === "sweetBee") this.caught = true;
         playSound(sounds[e.sound]);
         break;
       case "shake":
         this.camera.requestScreenShake(e.ticks, e.intensity);
         break;
       case "burst":
-        this.particles.spawnBurst(e.x, e.y, e.color, e.count);
+        this.particles.spawnBurst(
+          e.x,
+          e.y,
+          e.color,
+          e.count,
+          e.color === particleColorCyan ? this.level.player().direction || undefined : undefined,
+        );
         break;
     }
   }
 
+  smokeAvailable(): boolean {
+    return this.hasSmoke;
+  }
   /** Go `Score()`. */
   score(): number {
     return this.level.score();
@@ -100,6 +116,8 @@ export class SweetSamSoftware implements FixedViewport {
   snapshot(): SweetSamSnapshot {
     return {
       ...this.level.snapshot(),
+      ...(this.caught ? { stamp: true } : {}),
+      ...(this.hasSmoke ? { smoke: this.level.smoke() } : {}),
       highScore: this.dials.highScore,
       shake: [
         this.camera.shakeOffsetX,

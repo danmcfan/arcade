@@ -50,13 +50,12 @@ describe("ParticleSystem", () => {
     expect([sweetie.c, sweetie.r]).toEqual(["#73eff7", "#b13e53"]);
   });
 
-  test("a burst fills the first free slots, three random draws per particle", () => {
+  test("a burst fills the first free slots without advancing gameplay randomness", () => {
     rng.seed(3);
     const ps = new ParticleSystem();
     ps.spawnBurst(10, 20, particleColorCyan, 25);
     expect(ps.activeCount()).toBe(25);
     rng.seed(3);
-    for (let i = 0; i < 25 * 3; i++) rng.float();
     const expected = rng.state();
     rng.seed(3);
     new ParticleSystem().spawnBurst(10, 20, particleColorCyan, 25);

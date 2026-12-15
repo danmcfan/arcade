@@ -105,6 +105,7 @@ export type LevelView = Pick<
   | "popups"
   | "mazeFlash"
   | "smoked"
+  | "smoke"
   | "intermission"
   | "intermissionPoses"
   | "deathFrame"

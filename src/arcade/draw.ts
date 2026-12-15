@@ -9,6 +9,8 @@ import type { Surface } from "../engine/surface.ts";
 import { drawChangeMachine, inFrontOfChangeMachine } from "./changeMachine.ts";
 import { drawConfetti, drawWinPieces } from "./arcadeWin.ts";
 import { drawDebugOverlay } from "./debug.ts";
+import { drawCard, drawMarquees } from "./marquee.ts";
+import { sweetie } from "../ui/sweetie16.ts";
 import { drawEmployee } from "./employee.ts";
 import { prize } from "./prizes.ts";
 import { drawTicker } from "./ticker.ts";
@@ -21,6 +23,7 @@ import type { Faced } from "./update.ts";
 export interface ArcadeWinView {
   /** The scoreboard's banner is up. */
   banner: boolean;
+  celebration?: number;
   /** Ticks since the arcade win in this sitting, for the confetti; null when there is none to show. */
   confettiAge: number | null;
 }
@@ -49,6 +52,7 @@ export function draw(
     );
     drawImage(screen, img, m.rect.x - powerCabinetX + buffer, m.rect.y + buffer);
   });
+  drawMarquees(screen, s, tick, buffer);
   // The machine rises above its spot: the player walks behind its top, and in front of it below.
   const player = s.player;
   const playerInFront = inFrontOfChangeMachine(player.y + player.height / 2);
@@ -76,11 +80,34 @@ export function draw(
   if (s.wallet.arcadeWon) drawWinPieces(screen, buffer);
 
   const machine = s.machines.find((m) => m.title === named);
+  drawCard(screen, s, tick, buffer, win.celebration ?? 0);
+  if (
+    s.wallet.tokens === 0 &&
+    machine?.screen.on === true &&
+    machine.screen.ticks < 42 &&
+    machine.screen.ticks % 20 < 10
+  ) {
+    for (const i of [0, 1, 2]) screen.fillRect(buffer + 147 + 4 * i, buffer + 74, 2, 2, sweetie.y);
+  }
   const beatenHi = machine === undefined ? null : s.wallet.beatenHighScore(machine.name);
   const notice = s.notice?.kind ?? null;
   drawTicker(
     screen,
-    { tokens: s.wallet.tokens, tickets: s.wallet.tickets, faced: named, beatenHi, notice, arcadeWinBanner: win.banner },
+    {
+      tokens: s.wallet.tokens,
+      tickets: s.wallet.tickets,
+      faced: named,
+      ...(machine
+        ? {
+            best: s.wallet.highScore(machine.name),
+            stamped: s.wallet.stamped(machine.name),
+            facingTicks: machine.screen.ticks,
+          }
+        : {}),
+      beatenHi,
+      notice,
+      arcadeWinBanner: win.banner,
+    },
     tick,
     buffer,
   );

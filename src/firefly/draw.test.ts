@@ -348,9 +348,9 @@ describe("firefly Challenging Stage and results", () => {
     f.stageTick = stageIntroTicks + 1;
     f.challenge = { hits: 12, tally: tallyTicks };
     expect(of(drawCalls(f), imageMoth)).toEqual([]);
-    expect(glyphCount(f)).toBe("NUMBER OF HITS 12".length);
+    expect(glyphCount(f)).toBe("NUMBER OF HITS 12/40".length);
     f.challenge.tally = tallyTicks - tallyBonusDelay;
-    expect(glyphCount(f)).toBe("NUMBER OF HITS 12".length + "BONUS 1200".length);
+    expect(glyphCount(f)).toBe("NUMBER OF HITS 12/40".length + "BONUS 1200".length);
   });
 
   test("a perfect tally shows PERFECT! and the special bonus", () => {
@@ -358,7 +358,7 @@ describe("firefly Challenging Stage and results", () => {
     f.jumpTo(3);
     f.stageTick = stageIntroTicks + 1;
     f.challenge = { hits: 40, tally: 1 };
-    expect(glyphCount(f)).toBe("PERFECT!NUMBER OF HITS 40SPECIAL BONUS 10000".length);
+    expect(glyphCount(f)).toBe("PERFECT!NUMBER OF HITS 40/40SPECIAL BONUS 10000".length);
   });
 
   test("after GAME OVER the results show shots fired, hits and the hit-miss ratio, on a clear field", () => {

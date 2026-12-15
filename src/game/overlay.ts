@@ -4,6 +4,9 @@
 // centred on the minigame's playfield; the prize counter menu fills the hub's playfield
 // under the scoreboard, inside the 160x144 frame (#72).
 
+import { sweetie } from "../ui/sweetie16.ts";
+import { prize, type PrizeId } from "../arcade/prizes.ts";
+import type { Wallet } from "../arcade/wallet.ts";
 import { imageCards } from "../engine/assets.ts";
 import { sub } from "../engine/image.ts";
 import type { Surface } from "../engine/surface.ts";
@@ -23,7 +26,7 @@ import {
   pauseNote,
 } from "../ui/menu.ts";
 import { drawReels } from "../ui/reelText.ts";
-import { drawPanel, drawText, drawTextCentered, textHeight, textWidth } from "../ui/text.ts";
+import { drawHeading, drawKey, drawPanel, drawText, drawTextCentered, textHeight, textWidth } from "../ui/text.ts";
 import type { Menu, MenuItem } from "./menu.ts";
 import { closeCursor, shelf } from "./menus.ts";
 import { minigame } from "./minigames.ts";
@@ -33,6 +36,8 @@ import type { SoftwareName } from "./software.ts";
 
 export interface MenuOverlay {
   menu: GameMenu;
+  wallet?: Wallet;
+  purchase?: { id: PrizeId; age: number } | null;
   /** The minigame under the menu; null over the hub. */
   software: SoftwareName | null;
   /** The pause or prize counter menu; null for the payout. */
@@ -46,8 +51,9 @@ export interface MenuOverlay {
 export const payoutTitle = "PAYOUT";
 export const freePlayLine = "FREE PLAY: 0 TICKETS";
 
-const payoutWidth = 152;
-const payoutHeight = 54;
+const payoutWidth = 188;
+const payoutHeight = 144;
+const cabinetInk = { brassMonkey: sweetie.g, sweetSam: sweetie.y, firefly: sweetie.c };
 
 export function drawMenuOverlay(screen: Surface, o: MenuOverlay): void {
   const { x, y, w, h } = o.playfield;
@@ -81,17 +87,17 @@ export function drawMenuOverlay(screen: Surface, o: MenuOverlay): void {
       return;
     }
     case "payout":
-      if (o.payout !== null) drawPayout(screen, o.payout, centre, middle - payoutHeight / 2);
+      if (o.payout !== null) drawPayout(screen, o.payout, centre, middle - payoutHeight / 2, o);
       return;
     case "prizeCounter":
-      if (o.list !== null) drawPrizeCounter(screen, o.list, o.tick, o.playfield);
+      if (o.list !== null) drawPrizeCounter(screen, o.list, o.tick, o.playfield, o);
   }
 }
 
 /**
  * The prize counter panel, filling `area` but for a 1-2 px border: the prize
- * shelf (a card per prize, a column per cabinet; a card is red when the
- * player is short, grey and reading OWNED once bought, and ringed when
+ * shelf (a card per prize, a column per cabinet; a card is dim when the
+ * player is short, checked and reading OWNED once bought, and ringed when
  * selected), CLOSE under it, and an info panel for what the
  * cursor is on. The tickets show on the scoreboard, so the panel doesn't
  * repeat them. Where each goes is `counterLayout`; the frames are
@@ -102,6 +108,7 @@ function drawPrizeCounter(
   menu: Menu,
   tick: number,
   area: { x: number; y: number; w: number; h: number },
+  o: MenuOverlay,
 ): void {
   const { cursor } = menu;
   const items = menu.items();
@@ -122,13 +129,58 @@ function drawPrizeCounter(
     drawCard(screen, offer, card.x, card.y);
     if (i === cursor) drawCard(screen, "cursor", card.x, card.y);
     const centre = card.x + cardWidth / 2;
+    for (let j = 0; j < 3; j++) screen.fillRect(card.x + 4, card.y + 5 + j * 4, 2, 3, cabinetInk[p.software]);
+    if (offer === "owned") {
+      for (const [j, dy] of [2, 3, 2, 1, 0].entries())
+        screen.fillRect(card.x + 31 + j, card.y + 5 + dy, 1, 2, sweetie.g);
+    }
+    if (p.id === o.wallet?.pinned) drawTickerTextCentered(screen, "*", "yellow", card.x + cardWidth - 7, card.y + 4);
     const picture = offer === "owned" ? p.greySprite : p.sprite;
     screen.draw(picture, centre - Math.trunc(picture.w / 2), card.y + cardTop + pictureHeight - picture.h);
+    if (o.purchase?.id === p.id && o.purchase.age < 54) {
+      const age = o.purchase.age;
+      for (let j = 0; j < 8; j++) {
+        const angle = (j * Math.PI) / 4;
+        const r = ((age + (j % 2) * 8) % 26) / 26;
+        screen.fillRect(
+          centre + Math.round(16 * Math.cos(angle) * r),
+          card.y + 9 + Math.round(8 * Math.sin(angle) * r),
+          2,
+          2,
+          r < 0.5 ? sweetie.w : sweetie.y,
+        );
+      }
+    }
     drawTickerTextCentered(screen, it.value ?? "", cardInks[offer], centre, card.y + cardPriceY);
   });
 
   drawRowItem(screen, item(closeCursor).label, layout.closeCentre, layout.rowY, cursor === closeCursor, tick);
 
+  screen.fillRect(panel.x + 4, layout.infoTop - 2, panel.w - 8, 2 * textHeight + 6, sweetie.d);
+  const selected = shelf[cursor];
+  if (selected) {
+    const title = minigame(selected.software).titleCard;
+    drawTickerTextCentered(screen, title.text, title.ink, layout.infoLeft + 25, layout.rowY + 1);
+    if (o.wallet?.owns(selected.id) === true) {
+      drawTickerTextCentered(screen, "ACTIVE", "green", layout.infoLeft + 75, layout.rowY + 1);
+    } else {
+      drawKey(screen, "P", layout.infoLeft + 55, layout.rowY - 1);
+      drawTickerTextCentered(
+        screen,
+        o.wallet?.pinned === selected.id ? "UNPIN" : "PIN",
+        "white",
+        layout.infoLeft + 82,
+        layout.rowY + 1,
+      );
+    }
+  } else
+    drawTickerTextCentered(
+      screen,
+      "STAMPS " + (o.wallet?.stamps.length ?? 0) + " OF 3",
+      "yellow",
+      layout.infoLeft + 44,
+      layout.rowY + 1,
+    );
   const info = item(cursor);
   const price = info.value ?? "";
   drawText(screen, info.label, layout.infoLeft, layout.infoTop, "white");
@@ -163,18 +215,74 @@ function drawRowItem(screen: Surface, label: string, centre: number, y: number, 
   }
 }
 
-/** The payout panel, top at `y`: the score spinning down, the tickets spinning up. */
-function drawPayout(screen: Surface, p: Payout, centre: number, y: number): void {
+/** The score stays put. Only the ticket roll and the pinned prize meter advance. */
+function drawPayout(screen: Surface, p: Payout, centre: number, y: number, o: MenuOverlay): void {
   const left = centre - payoutWidth / 2;
-  const right = left + payoutWidth - 12;
+  const x = left + 12;
+  const right = centre + payoutWidth / 2 - 12;
+  const width = right - x;
+  const w = o.wallet;
   drawPanel(screen, left, y, payoutWidth, payoutHeight);
-  drawTextCentered(screen, payoutTitle, centre, y + 8, "yellow");
-  drawText(screen, "SCORE", left + 12, y + 24, "white");
-  drawReels(screen, p.scoreReels, right, y + 24, "white");
-  if (p.freePlay) {
-    drawTextCentered(screen, freePlayLine, centre, y + 38, "orange");
-  } else {
-    drawText(screen, "TICKETS", left + 12, y + 38, "white");
-    drawReels(screen, p.ticketReels, right, y + 38, "yellow");
+  drawHeading(screen, payoutTitle, centre, y + 9);
+  if (p.record) drawTickerTextCentered(screen, "* " + p.record + " *", "green", centre, y + 21);
+  else if (o.software)
+    drawTickerTextCentered(
+      screen,
+      minigame(o.software).titleCard.text,
+      minigame(o.software).titleCard.ink,
+      centre,
+      y + 21,
+    );
+  screen.fillRect(x - 4, y + 29, width + 8, 27, sweetie.d);
+  screen.fillRect(x - 4, y + 29, 1, 27, sweetie.B);
+  drawText(screen, "SCORE", x, y + 32);
+  const score = String(p.score);
+  drawText(screen, score, right - textWidth(score), y + 32);
+  if (p.freePlay) drawTextCentered(screen, freePlayLine, centre, y + 46, "orange");
+  else {
+    drawText(screen, "TICKETS", x, y + 46);
+    drawReels(screen, p.ticketReels, right, y + 46, "yellow");
   }
+  screen.fillRect(x, y + 59, width, 1, sweetie.m);
+  const count = w?.stamps.length ?? 0;
+  drawText(screen, p.stamped ? "STAMP EARNED!" : "STAMPS", x, y + 66, p.stamped ? "yellow" : "white");
+  drawText(screen, count + "/3", right - 20, y + 66, "yellow");
+  if (w?.pinned) {
+    const target = prize(w.pinned);
+    const have = w.tickets - p.total + p.tickets;
+    const price = have >= target.price ? "READY" : have + "/" + target.price;
+    drawText(screen, target.name, x, y + 83, "blue");
+    drawText(screen, price, right - textWidth(price), y + 83, "yellow");
+    screen.fillRect(x, y + 95, width, 3, sweetie.d);
+    if (have > 0)
+      screen.fillRect(
+        x,
+        y + 95,
+        Math.round(width * Math.min(1, have / target.price)),
+        3,
+        have >= target.price ? sweetie.g : sweetie.y,
+      );
+  } else if (o.software) {
+    const game = minigame(o.software);
+    const message =
+      count === 3
+        ? "GOLD CROWNS UNLOCKED"
+        : w?.stamped(o.software) === true
+          ? "3 STAMPS FOR GOLD CROWNS"
+          : game.stampGoal;
+    drawTextCentered(screen, message, centre, y + 85, "blue");
+  }
+  screen.fillRect(x, y + 104, width, 1, sweetie.m);
+  if (p.counting || p.finalWin) {
+    drawKey(screen, "SPACE", centre - 35, y + 117);
+    drawText(screen, p.counting ? "SKIP" : "HUB", centre + 10, y + 119, "yellow");
+    return;
+  }
+  screen.fillRect(p.replay ? centre - 31 : centre - 82, y + 110, p.replay ? 113 : 51, 11, sweetie.n);
+  drawRowItem(screen, "HUB", centre - 56, y + 112, !p.replay, o.tick);
+  drawRowItem(screen, w?.tokens === 0 ? "REPLAY FREE" : "REPLAY 1 TOKEN", centre + 24, y + 112, p.replay, o.tick);
+  drawKey(screen, "←", centre - 61, y + 125);
+  drawKey(screen, "→", centre - 47, y + 125);
+  drawKey(screen, "SPACE", centre - 23, y + 125);
+  drawTickerTextCentered(screen, w?.tokens === 0 && p.replay ? "NO TICKETS" : "SELECT", "white", centre + 43, y + 128);
 }

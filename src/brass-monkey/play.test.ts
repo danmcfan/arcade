@@ -50,6 +50,8 @@ function holding(): { run: Run; sounds: RunSound[] } {
   q.run.monkey.x = spot.x;
   q.run.monkey.y = spot.y;
   step(q.run, 1);
+  expect(q.run.monkey.wrench).toBe(0);
+  step(q.run, 1, { down: true });
   return q;
 }
 
@@ -58,6 +60,33 @@ beforeEach(() => {
 });
 
 describe("the monkey", () => {
+  test("boots protect downhill jumps on the same girder, not a fall to the next one", () => {
+    for (const x of [80, 112, 120, 128, 144, 152, 160, 176, 188]) {
+      for (const left of [true, false]) {
+        const run = new Run({ advantages: brassMonkeyAdvantages(["springBoots"]) });
+        run.gearTimer = Infinity;
+        step(run, x - 24, { right: true });
+        step(run, 1, { left, right: !left, space: true });
+        until(run, () => run.monkey.footing === "ground");
+        expect([run.phase, run.lives]).toEqual(["play", 3]);
+      }
+    }
+    const run = new Run({ advantages: brassMonkeyAdvantages(["springBoots"]) });
+    run.monkey.x = 206;
+    run.monkey.y = 220;
+    step(run, 20, { right: true });
+    expect(run.phase).toBe("dying");
+  });
+  test("a returning player skips with a new press, never a held key", () => {
+    const run = new Run({ intro: true });
+    step(run, 1, { space: true });
+    run.canSkip = true;
+    step(run, 10, { space: true });
+    expect(run.phase).toBe("intro");
+    step(run, 1);
+    step(run, 2, { space: true });
+    expect([run.phase, run.monkey.footing]).toEqual(["play", "ground"]);
+  });
   test("starts at the bottom of the girder floor with 3 lives, no score and the full bonus", () => {
     const { run } = quiet();
     expect([run.monkey.x, run.monkey.y, run.lives, run.score, run.bonus]).toEqual([24, 248, 3, 0, 5000]);

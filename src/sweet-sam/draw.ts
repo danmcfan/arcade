@@ -15,6 +15,8 @@ import {
   imageSweetSamMaze,
   imageSweetSamMazeFlash,
 } from "../engine/assets.ts";
+import { drawCharge } from "../ui/charge.ts";
+import { smokeTicks } from "./advantages.ts";
 import { goRound } from "../engine/gomath.ts";
 import { cabinetInsetLeft, cabinetInsetTop, drawOnScreen } from "../ui/cabinet.ts";
 import { drawBonusEatIndicators } from "./bonusEat.ts";
@@ -55,6 +57,7 @@ import type { ScoreDials } from "../ui/dials.ts";
 /** What a frame shows: the Level, read through its queries, and the software's camera, particles and dials. */
 export interface SweetSamScene {
   readonly level: LevelView;
+  smokeAvailable?(): boolean;
   readonly camera: CameraSystem;
   readonly particles: ParticleSystem;
   readonly dials: ScoreDials;
@@ -81,9 +84,22 @@ function drawScreen(s: SweetSamScene, screen: Surface): void {
     return;
   }
   drawBackground(l, screen, bufX, bufY);
-  s.dials.draw(screen, bufX, bufY);
-  drawLives(l, screen, bufX, bufY);
-  drawLevel(l, screen, bufX, bufY);
+  // The score labels are baked into the maze. Restore the top band after an impact.
+  if (ox !== 0 || oy !== 0) screen.draw(sub(imageSweetSamMaze, 0, 0, mazeWidth, 16), cabinetInsetLeft, cabinetInsetTop);
+  s.dials.draw(screen, cabinetInsetLeft, cabinetInsetTop);
+  drawLives(l, screen, cabinetInsetLeft, cabinetInsetTop);
+  drawLevel(l, screen, cabinetInsetLeft, cabinetInsetTop);
+  if (s.smokeAvailable?.() === true) {
+    const smoke = l.smoke();
+    drawCharge(
+      screen,
+      "smokeBomb",
+      cabinetInsetLeft + 20 + 16 * Math.max(0, l.lives() - 1),
+      cabinetInsetTop + 275,
+      smoke.bombs > 0,
+      smoke.ticks / smokeTicks,
+    );
+  }
   drawReady(l, screen, bufX, bufY);
   drawItems(l, screen, bufX, bufY);
   drawFlower(l, screen, bufX, bufY);
@@ -269,7 +285,9 @@ function drawPlayer(l: LevelView, screen: Surface, bufX: number, bufY: number): 
     return;
   }
 
-  drawEntity(player, screen, bufX, bufY, l.smoked() ? imageBearSmoked : undefined);
+  const remaining = l.popups().at(-1)?.ticksRemain ?? 0;
+  const rebound = remaining >= 33 && remaining < 40 ? 2 : 0;
+  drawEntity(player, screen, bufX, bufY - rebound, l.smoked() ? imageBearSmoked : undefined, remaining >= 40);
 }
 
 function drawTiles(l: LevelView, screen: Surface, bufX: number, bufY: number, dbg: boolean): void {
@@ -356,7 +374,7 @@ function drawMode(l: LevelView, _screen: Surface, _bufX: number, _bufY: number, 
 }
 
 /** `e` at its frame; `sheet` stands in for its own sheet, laid out the same (the smoked bear). */
-function drawEntity(e: Entity, screen: Surface, bufX: number, bufY: number, sheet?: Sprite): void {
+function drawEntity(e: Entity, screen: Surface, bufX: number, bufY: number, sheet?: Sprite, squash = false): void {
   const sprite = sheet ?? e.sprite;
   if (sprite === null) {
     return;
@@ -380,6 +398,13 @@ function drawEntity(e: Entity, screen: Surface, bufX: number, bufY: number, shee
 
   const spriteFrame = sub(sprite, Math.trunc(sx), Math.trunc(sy), Math.trunc(sx + sw), Math.trunc(sy + sh));
 
+  if (squash) {
+    const x = e.x - 8 + bufX,
+      y = e.y - 8 + bufY;
+    screen.draw(sub(spriteFrame, sx, sy, sx + 16, sy + 9), x, y + 3);
+    screen.draw(sub(spriteFrame, sx, sy + 12, sx + 16, sy + 16), x, y + 12);
+    return;
+  }
   screen.draw(spriteFrame, e.x - e.width / 2 + bufX, e.y - e.height / 2 + bufY);
 }
 

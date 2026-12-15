@@ -11,14 +11,21 @@ Pixel art games within a game. Walk around an arcade, step up to a cabinet, and 
 | <img src="docs/media/sweet-sam.gif" alt="Sweet Sam: the bear eats honey drops, then a honey pot, and chases the scared bees" width="240"> | <img src="docs/media/firefly.gif" alt="Firefly: the firefly clears stage 1, dodging dives and shots" width="240"> | <img src="docs/media/brass-monkey.gif" alt="Brass Monkey: the monkey climbs the girder floor, jumping gears, to the exit door" width="240"> |
 | A Pac-Man-like maze: a bear eats its way past bees, true to the arcade original.                                                          | A Galaga-like shooter: a firefly takes on swooping moths, wasps and owls.                                         | A Donkey Kong-like climb: a brass robot monkey escapes a gnome's factory.                                                                   |
 
-Win tickets in the minigames and spend them at the prize counter. Your hub progress and high scores are saved in the browser.
+Win tickets on paid plays and spend them at the prize counter. Press **P** on a prize to track it at payout. Space finishes the count, then the arrows choose between returning to the room and replaying. A replay costs one token. When you run out, free play still earns stamps and high scores.
+
+Light up each cabinet by earning its stamp. Collect all three for a set of gold crowns. Beat all three house high scores for the arcade win. The browser saves your room, stamps, prize goal and best scores.
+
+- **Sweet Sam** earns a stamp for catching a bee. With the Smoke Bomb, press Space to hide once per life.
+- **Firefly** earns a stamp for hitting all eight enemies in a single challenge wave. Hold Space to fire. With the Firecracker, tap Up twice on a regular stage to clear the sky. Start each run with one charge and earn another with 16 hits in a Challenging Stage.
+- **Brass Monkey** earns a stamp for clearing the girder floor. Press Space to jump or skip a repeat intro. Hold Down by a wrench to trade jumping and climbing for ten seconds of smashing hazards.
 
 ## Controls
 
 | Key               | Action                                            |
 | ----------------- | ------------------------------------------------- |
 | WASD / arrow keys | Move; choose in menus                             |
-| Space             | Interact / action; confirm in menus               |
+| Space             | Interact, use an ability or confirm in menus      |
+| P                 | Pin or unpin a prize at the counter               |
 | Esc               | Leave a minigame; in the hub, open the pause menu |
 
 It needs a keyboard; phones and tablets get a notice instead.

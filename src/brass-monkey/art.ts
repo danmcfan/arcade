@@ -168,7 +168,13 @@ export const gnomeBody: readonly string[] = [
   "........kkkkkk..",
 ];
 
-/** Idle: the arms hang at the sides. */
+/** Bracing after a rivet drops, cuffs extended to grip the floor. */
+export const gnomeBrace: Part = {
+  x: 4,
+  y: 22,
+  rows: ["...nn", "..nnn", ".nnnt", ".nntt", ".nntt", "nnn..", "nnoo.", "oyyyo", "yoyoy", "o.o.o"],
+};
+
 export const gnomeArmsDown: Part = { x: 6, y: 23, rows: [".n", "nn", "nn", "nn", "oo"] };
 
 /** Throwing: both arms up past the ears, holding a gear over the head (its left half). Not used until #39. */

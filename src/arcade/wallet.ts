@@ -75,6 +75,8 @@ export interface WalletProgress {
   prizes: PrizeId[];
   /** Whether the player has had the arcade win: every house high score beaten, once per save. */
   arcadeWon: boolean;
+  stamps?: SoftwareName[];
+  pin?: PrizeId;
 }
 
 const newGame: WalletProgress = {
@@ -97,6 +99,35 @@ export class Wallet {
   private _prizes: PrizeId[];
   private _arcadeWon: boolean;
   private _version = 0;
+  private readonly collected = new Set<SoftwareName>();
+  private target: PrizeId | undefined;
+
+  stamped(name: SoftwareName): boolean {
+    return this.collected.has(name);
+  }
+  get stamps(): SoftwareName[] {
+    return [...this.collected];
+  }
+  get pinned(): PrizeId | undefined {
+    return this.target;
+  }
+  pin(id: PrizeId): void {
+    if (this.owns(id)) return;
+    this.target = this.target === id ? undefined : id;
+    this._version++;
+  }
+  stamp(name: SoftwareName): boolean {
+    if (this.stamped(name)) return false;
+    this.collected.add(name);
+    this._version++;
+    return true;
+  }
+  goals(): Pick<WalletProgress, "stamps" | "pin"> {
+    return {
+      ...(this.collected.size > 0 ? { stamps: this.stamps } : {}),
+      ...(this.target ? { pin: this.target } : {}),
+    };
+  }
 
   /** A New game's wallet, or one restored from a save. */
   constructor(from: WalletProgress = newGame) {
@@ -105,6 +136,8 @@ export class Wallet {
     this._tickets = from.tickets;
     this._prizes = inCatalogueOrder(from.prizes);
     this._arcadeWon = from.arcadeWon;
+    for (const name of from.stamps ?? []) this.collected.add(name);
+    if (from.pin && !this.owns(from.pin)) this.target = from.pin;
   }
 
   /** The player's high score on `machine`. */
@@ -136,8 +169,12 @@ export class Wallet {
    * After a run's payout: the arcade win, when every machine is beaten and
    * this save has not had it yet. True only the once it happens.
    */
+  get victoryPending(): boolean {
+    return !this._arcadeWon && Object.values(eachMachine((m) => (this.beaten(m) ? 1 : 0))).every(Boolean);
+  }
+
   winArcade(): boolean {
-    if (this._arcadeWon || !Object.values(eachMachine((m) => (this.beaten(m) ? 1 : 0))).every(Boolean)) return false;
+    if (!this.victoryPending) return false;
     this._arcadeWon = true;
     this._version++;
     return true;
@@ -200,6 +237,7 @@ export class Wallet {
   buy(id: PrizeId): boolean {
     if (this.prizeOffer(id) !== "buy") return false;
     this._tickets -= prize(id).price;
+    if (this.target === id) this.target = undefined;
     this._prizes = inCatalogueOrder([...this._prizes, id]);
     this._version++;
     return true;
@@ -231,6 +269,7 @@ export class Wallet {
       tickets: this._tickets,
       prizes: [...this._prizes],
       arcadeWon: this._arcadeWon,
+      ...this.goals(),
     };
   }
 

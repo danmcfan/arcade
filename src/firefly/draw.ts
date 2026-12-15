@@ -20,6 +20,8 @@ import {
 import { sub, type Sprite } from "../engine/image.ts";
 import type { Surface } from "../engine/surface.ts";
 import { cabinetInsetLeft, cabinetInsetTop, drawOnScreen } from "../ui/cabinet.ts";
+import { drawCharge } from "../ui/charge.ts";
+import { rechargeHits, type FireflyAdvantages } from "./advantages.ts";
 import { sweetie } from "../ui/sweetie16.ts";
 import { drawScoreLabels, type ScoreDials } from "../ui/dials.ts";
 import { scoreDialsAt } from "../ui/hudArt.ts";
@@ -79,6 +81,18 @@ function drawEnemy(screen: Surface, e: Enemy): void {
   if (e.state === "waiting") return;
   if (e.deadFrames > 0) {
     drawHit(screen, e.deadFrames, e.x, e.y);
+    const age = hitEffectTicks - e.deadFrames;
+    const color = { owl: sweetie.o, moth: sweetie.c, wasp: sweetie.y, morph: sweetie.g }[e.kind];
+    const rays = { owl: 10, moth: 4, wasp: 6, morph: 3 }[e.kind];
+    if (age < 24)
+      for (let i = 0; i < rays; i++) {
+        const a = (Math.PI * 2 * i) / rays + (e.kind === "wasp" ? age * 0.09 : Math.PI / 4);
+        const d = 3 + age * 0.6;
+        const x = ox + e.x + Math.cos(a) * d,
+          y = oy + e.y + Math.sin(a) * d;
+        screen.fillRect(x, y, age < 12 ? 3 : 1, age < 8 ? 2 : 1, color);
+        if (e.kind === "owl" && age < 16) screen.fillRect(x + 1, y - 1, 1, 4, sweetie.y);
+      }
     return;
   }
   const sheet = enemySheets[e.kind];
@@ -145,6 +159,11 @@ function drawBadges(screen: Surface, stage: number, stageTick: number): void {
 /** What drawing needs of the game (`FireflySoftware`). */
 export interface FireflyView {
   stage: number;
+  trail: readonly Vec[];
+  glowTicks: number;
+  constellation: readonly Vec[];
+  firecrackers: number;
+  advantages: Readonly<FireflyAdvantages>;
   stageTick: number;
   lives: number;
   player: Vec;
@@ -184,6 +203,16 @@ function drawField(screen: Surface, f: FireflyView): void {
 
   // GAME OVER, the results and the tally show on a clear field.
   const clear = f.lives === 0 || (f.challenge !== null && f.challenge.tally > 0);
+  if (f.glowTicks > 0) {
+    const stars = f.constellation;
+    stars.forEach((p, i) => {
+      const prev = stars[i - 1];
+      if (prev && f.glowTicks > 12) screen.line(ox + p.x, oy + p.y, ox + prev.x, oy + prev.y, sweetie.b);
+      const r = (i + Math.floor(f.glowTicks / 5)) % 3 === 0 ? 2 : 1;
+      screen.fillRect(ox + p.x - r, oy + p.y, 2 * r + 1, 1, sweetie.c);
+      screen.fillRect(ox + p.x, oy + p.y - r, 1, 2 * r + 1, sweetie.w);
+    });
+  }
   if (!clear) drawPlay(screen, f);
 
   if (f.respawn > 0) {
@@ -192,12 +221,25 @@ function drawField(screen: Surface, f: FireflyView): void {
     if (!f.captured) drawHit(screen, Math.max(0, hitEffectTicks - (respawnTicks - f.respawn)), f.player.x, f.player.y);
   } else if (f.lives > 0) {
     // Once the last life is gone the firefly stays gone, under GAME OVER, the results and the payout.
+    if (!clear)
+      f.trail.forEach((p, i) => {
+        if (i % 2 !== 0) return;
+        for (const x of halves(p.x, f.dual)) {
+          screen.fillRect(
+            ox + x - 1,
+            oy + p.y + 5 + i,
+            i < 6 ? 2 : 1,
+            2,
+            i < 4 ? sweetie.y : i < 7 ? sweetie.o : sweetie.r,
+          );
+        }
+      });
     for (const x of halves(f.player.x, f.dual)) screen.draw(imageFirefly, ox + x - 8, oy + f.player.y - 8);
   }
 
   // The firecracker's flash bang: one white flash over the field, fading out.
   if (f.flashBang > 0) {
-    const a = (0.85 * f.flashBang) / flashBangTicks;
+    const a = (0.4 * f.flashBang) / flashBangTicks;
     screen.fillRect(ox, oy, fieldWidth, fieldHeight, `rgba(244, 244, 244, ${a.toFixed(3)})`);
   }
 
@@ -206,6 +248,25 @@ function drawField(screen: Surface, f: FireflyView): void {
   f.dials.draw(screen, ox, oy);
   drawLives(screen, Math.max(0, f.lives - 1));
   drawBadges(screen, f.stage, f.stageTick);
+  if (f.advantages.firecrackers > 0) {
+    const hits = f.challenge?.hits ?? 0;
+    drawCharge(
+      screen,
+      "firecracker",
+      ox + 4 + 16 * Math.max(0, f.lives - 1),
+      oy + 275,
+      f.firecrackers > 0,
+      hits / rechargeHits,
+    );
+    if (f.challenge !== null)
+      drawTextCentered(
+        screen,
+        f.firecrackers > 0 ? "FUSE READY" : `FUSE ${hits}/${rechargeHits}`,
+        ox + fieldWidth / 2,
+        oy + 24,
+        "yellow",
+      );
+  }
 
   const cx = ox + fieldWidth / 2;
   if (f.lives === 0) {
@@ -232,7 +293,11 @@ function drawPlay(screen: Surface, f: FireflyView): void {
   for (const e of f.enemies) drawBeam(screen, e);
   for (const e of f.enemies) drawEnemy(screen, e);
   if (f.captive !== null) screen.draw(imageCaptive, ox + f.captive.x - 8, oy + f.captive.y - 8);
-  for (const s of f.shots) screen.draw(imageShot, ox + s.x - 2, oy + s.y - 4);
+  for (const s of f.shots) {
+    screen.fillRect(ox + s.x - s.dx * 2, oy + s.y - 7, 1, 4, sweetie.r);
+    screen.fillRect(ox + s.x - 1, oy + s.y - 5, 2, 2, sweetie.o);
+    screen.draw(imageShot, ox + s.x - 2, oy + s.y - 4);
+  }
   for (const s of f.sparks) screen.draw(imageSpark, ox + s.x - 4, oy + s.y - 4);
   // Galaga's escort-kill and wave bonuses: the points, where the enemy was shot.
   for (const b of f.bonuses) drawTextCentered(screen, `${b.points}`, ox + b.x, oy + b.y - 4, "blue");
@@ -243,7 +308,7 @@ function drawTally(screen: Surface, hits: number, tick: number): void {
   const cx = ox + fieldWidth / 2;
   const perfect = hits === challengeTotal;
   if (perfect) drawTextCentered(screen, "PERFECT!", cx, oy + 120, "red");
-  drawTextCentered(screen, `NUMBER OF HITS ${hits}`, cx, oy + 140, "blue");
+  drawTextCentered(screen, `NUMBER OF HITS ${hits}/${challengeTotal}`, cx, oy + 140, "blue");
   if (tick < tallyBonusDelay) return;
   const bonus = perfect ? `SPECIAL BONUS ${perfectBonus}` : `BONUS ${tallyBonus(hits)}`;
   drawTextCentered(screen, bonus, cx, oy + 160, "yellow");

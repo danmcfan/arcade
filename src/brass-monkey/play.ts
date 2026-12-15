@@ -58,6 +58,8 @@ export interface Monkey {
   frame: number;
   /** The highest the monkey has been since it left the ground: a fall is measured from here. */
   airTop: number;
+  /** Launch height for fall damage. Walking off an edge also resets this. */
+  takeoff: number | null;
   /** The ladder it is on, while climbing. */
   ladder: Ladder | null;
   /** Counts jumps, so each hazard scores once per jump. */
@@ -182,6 +184,7 @@ function newMonkey(start: Spot): Monkey {
     moving: false,
     frame: 0,
     airTop: start.y,
+    takeoff: null,
     ladder: null,
     jumps: 0,
     wrench: 0,
@@ -427,6 +430,7 @@ export class Run {
     this.monkey = newMonkey(floor.start);
     this.hazards = [];
     this.bolts = floor.bolts.map(() => false);
+    this.rivetReaction = 0;
     this.rivets = (floor.rivets ?? []).map(() => false);
     this.loose = -1;
     this.wrenches = floor.wrenches.map(() => false);
@@ -444,10 +448,20 @@ export class Run {
     this.sentGear = false;
   }
 
+  canSkip = false;
+  rivetReaction = 0;
+  girderCleared = false;
+
   update(i: Input): void {
     this.ticks++;
     const jumpPressed = i.space && !this.prevSpace;
     this.prevSpace = i.space;
+    if (this.rivetReaction > 0) this.rivetReaction--;
+    if (this.canSkip && jumpPressed && (this.phase === "intro" || this.phase === "howHigh")) {
+      this.phase = "play";
+      this.phaseTicks = 0;
+      return;
+    }
     if (this.lapBanner > 0 && this.phase !== "howHigh") this.lapBanner--;
     for (const p of this.popups) p.ticks--;
     this.popups = this.popups.filter((p) => p.ticks > 0);
@@ -522,7 +536,7 @@ export class Run {
         (h.kind !== "pan" || groundUnder(floor.girders, h.x, h.y, 2) !== undefined),
     );
     this.stoke();
-    this.meet();
+    this.meet(i.down);
     if (this.phase !== "play") return;
     if (++this.bonusTimer % this.advantages.bonusTicks === 0) {
       this.bonus = Math.max(0, this.bonus - t.bonusStep);
@@ -582,6 +596,7 @@ export class Run {
           m.footing = "air";
           m.vy = -this.advantages.jumpSpeed;
           m.vx = dir * t.walkSpeed;
+          m.takeoff = m.y;
           m.airTop = m.y;
           m.jumps++;
           m.cleared = 0;
@@ -629,7 +644,11 @@ export class Run {
           m.cleared = 0;
           m.vx = 0;
           m.vy = 0;
-          if (m.y - m.airTop > t.maxFall) this.die();
+          // Extra lift from Spring Boots must never make an otherwise safe landing fatal.
+          // A walk off an edge still counts every pixel of the drop.
+          const normalRise = (t.jumpSpeed * (t.jumpSpeed / t.gravity - 1)) / 2;
+          const damageTop = m.takeoff === null ? m.airTop : Math.max(m.airTop, m.takeoff - normalRise);
+          if (m.y - damageTop > t.maxFall) this.die();
         } else if (m.y > floor.height + 16) {
           this.die();
         }
@@ -680,6 +699,7 @@ export class Run {
     m.footing = "air";
     m.vx = 0;
     m.vy = 0;
+    m.takeoff = null;
     m.airTop = m.y;
   }
 
@@ -943,6 +963,7 @@ export class Run {
       const over = m.footing === "air" ? r.y - m.y >= 0 && r.y - m.y <= t.jumpOverHeight : level;
       if (!over || m.footing === "climb" || !crossed(x0, m.x, r.x)) return;
       this.rivets[n] = true;
+      this.rivetReaction = 52;
       this.loose = m.footing === "ground" ? n : -1;
       this.onSound("bolt");
       this.addScore(t.rivetPoints);
@@ -951,6 +972,7 @@ export class Run {
   }
 
   private clearFloor(): void {
+    if (this.floor === 0) this.girderCleared = true;
     this.phase = "clear";
     this.phaseTicks = t.clearTicks;
     this.onSound("floor");
@@ -987,7 +1009,7 @@ export class Run {
   }
 
   /** The monkey meets the hazards, the bolts, the wrenches and the exit door. */
-  private meet(): void {
+  private meet(takeWrench: boolean): void {
     const m = this.monkey;
     const floor = this.currentFloor();
     this.smashHazards();
@@ -1028,7 +1050,7 @@ export class Run {
       this.addScore(points);
     });
     floor.wrenches.forEach((w, n) => {
-      if (this.wrenches[n] === true || m.footing === "climb" || m.wrench > 0) return;
+      if (!takeWrench || this.wrenches[n] === true || m.footing !== "ground" || m.wrench > 0) return;
       if (Math.abs(w.x - m.x) >= t.wrenchReach || Math.abs(w.y - m.y) >= t.wrenchReach) return;
       this.wrenches[n] = true;
       m.wrench = t.wrenchTicks;

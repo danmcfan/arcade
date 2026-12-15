@@ -295,7 +295,7 @@ describe("eating", () => {
       "rewind:sweetSmoke",
       "play:sweetSmoke",
     ]);
-    expect([snap.shake[2], snap.shake[3]]).toEqual([6, 4]);
+    expect([snap.shake[2], snap.shake[3]]).toEqual([6, 1]);
     expect(enemy(s, 0).blue).toBe(360);
     expect(enemy(s, 0).reverse).toBe(true);
     expect([enemy(s, 1).home, enemy(s, 1).blue]).toEqual([true, 360]); // still home: sleepy too
@@ -311,6 +311,8 @@ describe("eating", () => {
   });
 
   test("a bee that leaves the home still sleepy can be eaten for points", () => {
+    // Choose a sleepy route reachable with this simple steering after the FX stream split.
+    rng.seed(2);
     const eyes = { home: false, eyes: true, x: 8 * 2, y: 8 * 4 + 4 };
     const s = from({ bees: [eyes, undefined, eyes, eyes], items: potAt({ x: start.x - 1, y: start.y }) });
     step(s);
@@ -342,8 +344,9 @@ describe("eating", () => {
     expect(sounds).toEqual(["rewind:sweetBee", "play:sweetBee"]);
     // The popup ticks once on its spawn tick; the shake starts consuming rand next tick.
     expect(snap.popups).toEqual([{ x: snap.player.x, y: snap.player.y, frameIdx: 0, ticks: 44 }]);
-    expect(snap.shake).toEqual([0, 0, 9, 8]);
-    expect(snap.particlesActive).toBe(25);
+    expect(snap.shake).toEqual([0, 0, 9, 2]);
+    expect(snap.particlesActive).toBe(14);
+    expect(snap.stamp).toBe(true);
     expect([enemy(s, 0).eyes, enemy(s, 0).blue]).toEqual([true, 0]);
   });
 
@@ -893,4 +896,23 @@ describe("jumpTo (the test hook's level jump)", () => {
     step(s);
     expect([s.snapshot().player.velocity, enemy(s, 0).velocity]).toEqual([1.25, levelValues(5).beeVelocity]);
   });
+});
+
+const chase = (visuals: boolean): unknown[] => {
+  rng.seed(1);
+  const game = from({ bees: [{ onPlayer: true, blueFrames: 300 }, { blueFrames: 360 }] });
+  if (!visuals) {
+    game.camera.update = (): void => {};
+    game.particles.spawnBurst = (): void => {};
+  }
+  const trace: unknown[] = [];
+  for (let t = 0; t < 500; t++) {
+    game.update({ ...NO_INPUT, left: t < 240, up: t >= 240 });
+    const { player, enemies, lives, score, state } = game.snapshot();
+    trace.push({ player, enemies, lives, score, state, rng: rng.state() });
+  }
+  return trace;
+};
+test("cosmetic effects cannot change a seeded chase", () => {
+  expect(chase(true)).toEqual(chase(false));
 });

@@ -15,6 +15,7 @@ import * as rng from "../engine/rng.ts";
 import type { Surface } from "../engine/surface.ts";
 import { confettiTicks } from "../arcade/arcadeWin.ts";
 import { draw as drawArcade } from "../arcade/draw.ts";
+import type { PrizeId } from "../arcade/prizes.ts";
 import type { SoftwareFactory } from "../arcade/machine.ts";
 import { blocked, newState, type State } from "../arcade/state.ts";
 import { Wallet, type WalletProgress } from "../arcade/wallet.ts";
@@ -22,7 +23,7 @@ import { faced, update as updateArcade } from "../arcade/update.ts";
 import { newDebugPanel, type DebugPrinter, type Panel } from "./debugPanel.ts";
 import { createSoftware } from "./minigames.ts";
 import { Menu } from "./menu.ts";
-import { closeCursor, moveCounterCursor, prizeCounterItems } from "./menus.ts";
+import { shelf, closeCursor, moveCounterCursor, prizeCounterItems } from "./menus.ts";
 import { cabinetInsetLeft, cabinetInsetTop, cabinetPlayfieldHeight, cabinetPlayfieldWidth } from "../ui/cabinet.ts";
 import { tickerRect } from "../ui/tickerArt.ts";
 import { drawMenuOverlay } from "./overlay.ts";
@@ -60,6 +61,10 @@ export class Game implements Scene {
   private initialSoftware: Software | null;
   /** Whether the prize counter menu is open over the hub. */
   private counterOpen = false;
+  private monkeyPlayed = false;
+  private celebration = 0;
+  private purchaseTick = -100;
+  private lastPurchase: PrizeId | undefined;
   /** The prize counter menu; CLOSE and Esc go back to the hub. */
   private readonly counterMenu = new Menu(
     () =>
@@ -229,9 +234,18 @@ export class Game implements Scene {
     const { edges } = this.keys.read(raw);
     const input = this.keys.unmasked(raw);
 
+    if (this.celebration > 0 && this.run === null) this.celebration--;
     if (this.run !== null) {
       const paidOut = this.run.payout !== null;
       if (!this.run.update(raw, input, edges)) return;
+      const payout = this.run.payout;
+      const cabinet = this.arcade.machines.find((m) => m.name === this.run?.software.name);
+      if (payout?.stamped === true) this.celebration = 145;
+      if (payout?.replay === true && cabinet) {
+        const w = this.arcade.wallet;
+        this.begin(cabinet.newSoftware(w.shownHighScore(cabinet.name), w.prizes), w.startRun());
+        return;
+      }
       this.run = null;
       if (paidOut && this.arcade.wallet.winArcade()) {
         this.winTick = this.tick;
@@ -247,7 +261,19 @@ export class Game implements Scene {
       return;
     }
     if (this.counterOpen) {
-      this.counterMenu.step(edges);
+      const result = this.counterMenu.step(edges);
+      const chosen = shelf[this.counterMenu.cursor];
+      if (chosen && this.counterOpen) {
+        if (result === "chosen") {
+          this.purchaseTick = this.tick;
+          this.lastPurchase = chosen.id;
+          this.celebration = 110;
+          sounds.ticket.blip();
+        } else if (input.pin === true && !this.arcade.wallet.owns(chosen.id)) {
+          this.arcade.wallet.pin(chosen.id);
+          sounds.select.blip();
+        }
+      }
       return;
     }
 
@@ -259,7 +285,7 @@ export class Game implements Scene {
     }
     if (event === null) return;
     if ("start" in event) {
-      this.run = new MinigameRun(event.start, event.run, this.arcade.wallet, this.keys);
+      this.begin(event.start, event.run);
       return;
     }
     sounds.select.blip();
@@ -267,9 +293,21 @@ export class Game implements Scene {
     this.counterMenu.open(closeCursor);
   }
 
+  private begin(software: Software, kind: "paid" | "free"): void {
+    if (software.name === "brassMonkey") {
+      if (this.monkeyPlayed || this.arcade.wallet.highScore("brassMonkey") > 0) software.allowIntroSkip?.();
+      this.monkeyPlayed = true;
+    }
+    this.run = new MinigameRun(software, kind, this.arcade.wallet, this.keys);
+  }
+
   /** CLOSE or Esc: back to the hub, with the keys that closed it hidden until released. */
   private closeCounter(): void {
     this.counterOpen = false;
+    if (this.lastPurchase) {
+      this.celebration = 100;
+      this.lastPurchase = undefined;
+    }
     this.keys.maskHeld();
   }
 
@@ -292,6 +330,7 @@ export class Game implements Scene {
           software: software.name,
           list: this.run.pauseMenu,
           payout: this.run.payout,
+          wallet: this.arcade.wallet,
           tick: this.tick,
           playfield,
         };
@@ -306,6 +345,7 @@ export class Game implements Scene {
     const confettiAge = this.winTick === null ? null : this.tick - this.winTick;
     drawArcade(screen, this.arcade, this.tick, buffer, this.debugMode, faced(this.arcade, this.counterOpen), {
       banner: this.banner,
+      celebration: this.counterOpen ? 0 : this.celebration,
       confettiAge: confettiAge !== null && confettiAge < confettiTicks ? confettiAge : null,
     });
     const hubWidth = imageArcade.w + buffer * 2;
@@ -317,6 +357,9 @@ export class Game implements Scene {
         menu: "prizeCounter",
         software: null,
         list: this.counterMenu,
+        wallet: this.arcade.wallet,
+        purchase:
+          this.lastPurchase === undefined ? null : { id: this.lastPurchase, age: this.tick - this.purchaseTick },
         payout: null,
         tick: this.tick,
         playfield: { x: buffer, y: buffer + below, w: imageArcade.w, h: imageArcade.h - below },
@@ -371,6 +414,8 @@ export class Game implements Scene {
         notice: this.arcade.notice?.kind ?? null,
         title: this.arcade.imageTitle,
         ...this.walletSnapshot(),
+        ...this.arcade.wallet.goals(),
+        ...(this.celebration ? { celebration: this.celebration } : {}),
       },
       run,
       menu,

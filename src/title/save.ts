@@ -3,6 +3,7 @@
 // progress is not saved. The title scene talks to a `SaveStore` so it stays DOM-free (D12); main.ts passes `localStorageStore()`, tests
 // pass `memoryStore()`.
 
+import type { SoftwareName } from "../game/software.ts";
 import type { Direction } from "../engine/input.ts";
 import { currentPrizeId, isPrizeId, type PrizeId } from "../arcade/prizes.ts";
 import { eachMachine, noHighScores, startingTokens, Wallet, type HighScores } from "../arcade/wallet.ts";
@@ -14,16 +15,16 @@ export interface SaveData extends Progress {
    * tickets or prizes), `v: 2` (no prizes) and `v: 3`. Before `v: 4` every
    * machine shared one `highScore`; no one machine can claim it, so it is
    * dropped and each machine starts at 0. Before `v: 5` no save had the
-   * arcade win. Any other `v` is ignored.
+   * arcade win. Before v6 no stamps or pinned goal. Any other `v` is ignored.
    */
-  v: 5;
+  v: 6;
 }
 
 /**
  * The current format version. Bumping it needs a fixture of the previous
  * version's save in test/fixtures/saves/ (save.test.ts).
  */
-export const saveVersion = 5;
+export const saveVersion = 6;
 
 /** What a `v: 1` save gets on upgrade: a New game's tokens and tickets. */
 const v1Upgrade = { tokens: startingTokens, tickets: 0 };
@@ -68,7 +69,7 @@ export function parseSave(raw: unknown): SaveData | null {
   if (!isRecord(raw)) return null;
   const o = raw;
   const v = o["v"];
-  if (v !== 1 && v !== 2 && v !== 3 && v !== 4 && v !== 5) return null;
+  if (v !== 1 && v !== 2 && v !== 3 && v !== 4 && v !== 5 && v !== 6) return null;
   const scores = v >= 4 ? highScores(o["highScores"]) : noHighScores;
   if (scores === null) return null;
   const p = o["player"];
@@ -85,11 +86,28 @@ export function parseSave(raw: unknown): SaveData | null {
   const prizes: unknown[] = saved.map((id) => currentPrizeId(id));
   if (!prizes.every((id): id is PrizeId => isPrizeId(id))) return null;
   // Saves before v5 have not had the arcade win.
-  const arcadeWon = v === 5 ? o["arcadeWon"] : false;
+  const arcadeWon = v >= 5 ? o["arcadeWon"] : false;
   if (typeof arcadeWon !== "boolean") return null;
-  const wallet = new Wallet({ highScores: scores, tokens, tickets, prizes, arcadeWon });
+  const stamps = v === 6 ? o["stamps"] : undefined;
+  const pin = v === 6 ? o["pin"] : undefined;
+  if (pin !== undefined && !isPrizeId(pin)) return null;
+  if (
+    stamps !== undefined &&
+    (!Array.isArray(stamps) ||
+      !stamps.every((s: unknown): s is SoftwareName => typeof s === "string" && Object.hasOwn(noHighScores, s)))
+  )
+    return null;
+  const wallet = new Wallet({
+    highScores: scores,
+    tokens,
+    tickets,
+    prizes,
+    arcadeWon,
+    ...(pin ? { pin } : {}),
+    ...(stamps ? { stamps } : {}),
+  });
   return {
-    v: 5,
+    v: saveVersion,
     ...wallet.toProgress(),
     player: { x: p["x"], y: p["y"], dir },
   };

@@ -18,7 +18,7 @@ import { fireflyAdvantages, fireflyPrizes } from "../firefly/advantages.ts";
 import { newFireflySoftware } from "../firefly/game.ts";
 import { sweetSamAdvantages, sweetSamPrizes } from "../sweet-sam/advantages.ts";
 import { SweetSamSoftware } from "../sweet-sam/software.ts";
-import { standardControls, type ControlRow } from "../ui/menu.ts";
+import { moveControl, type ControlRow } from "../ui/menu.ts";
 import type { TickerInk } from "../ui/tickerArt.ts";
 import type { ArcadeTitle } from "./snapshot.ts";
 import type { PrizeSpec } from "./prize.ts";
@@ -51,6 +51,7 @@ export interface Minigame {
   readonly cabinetStrip: Sprite;
   /** Its controls panel in the minigame pause menu. */
   readonly controls: readonly ControlRow[];
+  readonly stampGoal: string;
   /**
    * Its prizes, in the order the prize counter lists them (#272). The
    * `satisfies` in its advantages.ts checks each prize's `advantage` key.
@@ -70,6 +71,8 @@ function cabinetAt(tileX: number): Rect {
   return { x: tileSize * tileX, y: tileSize * 5, w: tileSize * 2, h: tileSize * 2 };
 }
 
+const pauseControl: ControlRow = { keys: [["Q"], ["ESC"], ["BACKSPACE"]], label: "BACK / PAUSE" };
+const actionKeys = [["E"], ["SPACE"], ["ENTER"]];
 const descriptors: { readonly [N in SoftwareName]: Minigame & { readonly name: N } } = {
   sweetSam: {
     name: "sweetSam",
@@ -77,7 +80,8 @@ const descriptors: { readonly [N in SoftwareName]: Minigame & { readonly name: N
     titleCard: { text: "SWEET SAM", ink: "yellow" },
     hubRect: cabinetAt(9),
     cabinetStrip: imageCabinet,
-    controls: standardControls,
+    stampGoal: "CATCH A BEE",
+    controls: [moveControl, { keys: actionKeys, label: "SMOKE PRIZE / ONE PER LIFE" }, pauseControl],
     prizes: sweetSamPrizes,
     advantages: sweetSamAdvantages,
     // Go's Sweet Sam constructor; it enters START, which plays "rewind:start" then "play:start".
@@ -89,7 +93,26 @@ const descriptors: { readonly [N in SoftwareName]: Minigame & { readonly name: N
     titleCard: { text: "FIREFLY", ink: "cyan" },
     hubRect: cabinetAt(14),
     cabinetStrip: imageCabinetFirefly,
-    controls: standardControls,
+    stampGoal: "HIT ALL 8 IN A WAVE",
+    controls: [
+      {
+        keys: [
+          ["←", "→"],
+          ["A", "D"],
+        ],
+        label: "MOVE",
+      },
+      { keys: actionKeys, label: "HOLD TO FIRE" },
+      {
+        keys: [
+          ["↑", "↑"],
+          ["W", "W"],
+        ],
+        label: "FIRECRACKER PRIZE",
+      },
+      { keys: [], label: "16 CHALLENGE HITS TO REFILL" },
+      pauseControl,
+    ],
     prizes: fireflyPrizes,
     advantages: fireflyAdvantages,
     create: ({ highScore, prizes }) => newFireflySoftware(highScore, fireflyAdvantages(prizes)),
@@ -100,7 +123,13 @@ const descriptors: { readonly [N in SoftwareName]: Minigame & { readonly name: N
     titleCard: { text: "BRASS MONKEY", ink: "green" },
     hubRect: cabinetAt(4),
     cabinetStrip: imageCabinetBrassMonkey,
-    controls: standardControls,
+    stampGoal: "CLEAR THE GIRDER",
+    controls: [
+      moveControl,
+      { keys: actionKeys, label: "JUMP / SKIP REPEAT INTRO" },
+      { keys: [["↓"], ["S"]], label: "TAKE WRENCH FOR 10 SEC" },
+      pauseControl,
+    ],
     prizes: brassMonkeyPrizes,
     advantages: brassMonkeyAdvantages,
     create: ({ highScore, prizes }) => newBrassMonkeySoftware(highScore, brassMonkeyAdvantages(prizes)),

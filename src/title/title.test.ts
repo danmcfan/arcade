@@ -62,7 +62,7 @@ function atCabinet(): SaveData {
   g.dispose();
   expect(s.arcade.title).toBe("sweet");
   return {
-    v: 5,
+    v: 6,
     highScores: noHighScores,
     tokens: 5,
     tickets: 0,
@@ -119,7 +119,7 @@ describe("new game", () => {
 
   test("with a save, New game asks first; No (the default) and Esc keep the save", () => {
     const save: SaveData = {
-      v: 5,
+      v: 6,
       highScores: { ...noHighScores, sweetSam: 900 },
       tokens: 5,
       tickets: 0,
@@ -143,7 +143,7 @@ describe("new game", () => {
 
   test("Yes, then Space on the intro, starts a fresh hub and replaces the old save", () => {
     const store = spyStore({
-      v: 5,
+      v: 6,
       highScores: { ...noHighScores, sweetSam: 900 },
       tokens: 5,
       tickets: 0,
@@ -163,7 +163,7 @@ describe("new game", () => {
     expect(game(t).arcade).toEqual(fresh.arcade);
     expect(game(t).software).toBeNull();
     expect(store.load()).toEqual({
-      v: 5,
+      v: 6,
       highScores: noHighScores,
       tokens: 5,
       tickets: 0,
@@ -175,7 +175,7 @@ describe("new game", () => {
 
   test("New game removes every prize", () => {
     const store = memoryStore({
-      v: 5,
+      v: 6,
       highScores: { ...noHighScores, sweetSam: 900 },
       tokens: 0,
       tickets: 88,
@@ -195,7 +195,7 @@ describe("new game", () => {
 
   test("New game resets tokens and tickets", () => {
     const store = memoryStore({
-      v: 5,
+      v: 6,
       highScores: { ...noHighScores, sweetSam: 900 },
       tokens: 0,
       tickets: 88,
@@ -218,7 +218,7 @@ describe("continue", () => {
   test("restores the player's position, facing and the high score", () => {
     const t = new Title({
       store: memoryStore({
-        v: 5,
+        v: 6,
         highScores: { ...noHighScores, sweetSam: 120 },
         tokens: 5,
         tickets: 0,
@@ -253,7 +253,7 @@ describe("continue", () => {
     ] as const) {
       const t = new Title({
         store: memoryStore({
-          v: 5,
+          v: 6,
           highScores: noHighScores,
           tokens: 5,
           tickets: 0,
@@ -326,7 +326,7 @@ describe("pause menu", () => {
   test("restores tokens and tickets", () => {
     const t = new Title({
       store: memoryStore({
-        v: 5,
+        v: 6,
         highScores: { ...noHighScores, sweetSam: 120 },
         tokens: 2,
         tickets: 37,
@@ -500,7 +500,7 @@ describe("saving when the wallet changes", () => {
 /** Continue from a save just under the change machine with these counts, and face it. */
 function atChangeMachine(store: SaveStore, tokens: number, tickets: number): Title {
   store.save({
-    v: 5,
+    v: 6,
     highScores: noHighScores,
     tokens,
     tickets,
@@ -517,7 +517,7 @@ function atChangeMachine(store: SaveStore, tokens: number, tickets: number): Tit
 /** Continue from a save at the start position with these counts, then open the prize counter. */
 function atCounter(store: SaveStore, tokens: number, tickets: number, prizes: SaveData["prizes"] = []): Title {
   store.save({
-    v: 5,
+    v: 6,
     highScores: noHighScores,
     tokens,
     tickets,
@@ -568,7 +568,7 @@ describe("prize counter inside the title scene", () => {
     expect(game(t).arcade).toMatchObject({ tickets: 15, prizes: ["smokeBomb"] });
     expect(store.saves).toBe(saves + 1);
     expect(store.load()).toEqual({
-      v: 5,
+      v: 6,
       highScores: noHighScores,
       tokens: 3,
       tickets: 15,
@@ -584,7 +584,7 @@ describe("prize counter inside the title scene", () => {
     again.dispose();
   });
 
-  test("a v2 save (from before prizes) Continues with no prizes, and is saved back as v5", () => {
+  test("a v2 save (from before prizes) Continues with no prizes, and is saved back as v6", () => {
     const store = memoryStore();
     const raw = { v: 2, highScore: 40, tokens: 2, tickets: 30, player: { x: 80, y: 92, dir: "DOWN" } };
     const parsed = parseSave(raw);
@@ -596,7 +596,7 @@ describe("prize counter inside the title scene", () => {
     expect(game(t).arcade.prizes).toBeUndefined();
     t.persist();
     expect(store.load()).toEqual({
-      v: 5,
+      v: 6,
       highScores: noHighScores,
       tokens: 2,
       tickets: 30,
@@ -631,7 +631,7 @@ describe("sounds", () => {
   test("the title music starts on the first tick and plays through the New game check and intro", () => {
     const t = new Title({
       store: memoryStore({
-        v: 5,
+        v: 6,
         highScores: noHighScores,
         tokens: 5,
         tickets: 0,
@@ -695,7 +695,7 @@ describe("sounds", () => {
   test("moving the cursor blips; a choice or Back chirps; nothing else does", () => {
     const t = new Title({
       store: memoryStore({
-        v: 5,
+        v: 6,
         highScores: noHighScores,
         tokens: 5,
         tickets: 0,
@@ -766,7 +766,7 @@ describe("sounds", () => {
 
 describe("parseSave", () => {
   const ok: SaveData = {
-    v: 5,
+    v: 6,
     highScores: { sweetSam: 3, firefly: 0, brassMonkey: 7 },
     tokens: 4,
     tickets: 12,
@@ -775,7 +775,7 @@ describe("parseSave", () => {
     player: { x: 1, y: 2, dir: "UP" },
   };
 
-  test("accepts a v5 save with its player high scores, owned prizes and arcade win", () => {
+  test("accepts a v6 save with its player high scores, owned prizes and arcade win", () => {
     expect(parseSave(ok)).toEqual(ok);
     expect(parseSave({ ...ok, arcadeWon: true })).toEqual({ ...ok, arcadeWon: true });
     const empty: SaveData = { ...ok, tokens: 0, tickets: 0, prizes: [] };
@@ -811,7 +811,7 @@ describe("parseSave", () => {
   test("upgrades a v2 save: same counts and position, no prizes and no player high scores", () => {
     const v2 = { v: 2, highScore: 3, tokens: 4, tickets: 12, player: { x: 1, y: 2, dir: "UP" } };
     expect(parseSave(v2)).toEqual({
-      v: 5,
+      v: 6,
       highScores: noHighScores,
       tokens: 4,
       tickets: 12,
@@ -829,7 +829,7 @@ describe("parseSave", () => {
     const raw =
       '{"v":3,"highScore":2470,"tokens":2,"tickets":9,"prizes":["honeyJar","runningShoes","sleepyBees"],"player":{"x":70,"y":53,"dir":"UP"}}';
     expect(parseSave(JSON.parse(raw))).toEqual({
-      v: 5,
+      v: 6,
       highScores: noHighScores,
       tokens: 2,
       tickets: 9,
@@ -842,7 +842,7 @@ describe("parseSave", () => {
   test("upgrades a v1 save: same position, no player high scores, plus 5 tokens, 0 tickets and no prizes", () => {
     const v1 = { v: 1, highScore: 3, player: { x: 1, y: 2, dir: "UP" } };
     expect(parseSave(v1)).toEqual({
-      v: 5,
+      v: 6,
       highScores: noHighScores,
       tokens: 5,
       tickets: 0,
@@ -872,7 +872,9 @@ describe("parseSave", () => {
       1,
       "x",
       {},
-      { ...ok, v: 6 },
+      { ...ok, v: 7 },
+      { ...ok, pin: "bogus" },
+      { ...ok, stamps: ["wat"] },
       { ...ok, v: 0 },
       { ...ok, arcadeWon: undefined },
       { ...ok, arcadeWon: "yes" },
@@ -960,7 +962,7 @@ class RecordingSurface extends Surface {
   }
 
   override fillRect(x: number, y: number, w: number, h: number, colour: string): void {
-    if (colour === "#566c86" && h === keyHeight - 1) this.caps.push({ x: x - 1, y, w: w + 2 });
+    if (colour === "#41a6f6" && h === keyHeight - 1) this.caps.push({ x: x - 1, y, w: w + 2 });
   }
 
   override fillPremul(): void {
@@ -999,7 +1001,7 @@ function recordingSurface(): {
 const withSave = (): Title =>
   new Title({
     store: memoryStore({
-      v: 5,
+      v: 6,
       highScores: noHighScores,
       tokens: 5,
       tickets: 0,
@@ -1115,7 +1117,7 @@ describe("drawing", () => {
   test("with a save that holds a high score, the menu does not show it", () => {
     const t = new Title({
       store: memoryStore({
-        v: 5,
+        v: 6,
         highScores: { ...noHighScores, sweetSam: 120 },
         tokens: 5,
         tickets: 0,

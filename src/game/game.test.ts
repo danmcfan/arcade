@@ -527,6 +527,21 @@ function endRun(
 }
 
 describe("payout", () => {
+  test("replay opens the same cabinet, spending only an available token", () => {
+    for (const tokens of [0, 1, 2]) {
+      const { game, built } = endRun(3550, tokens);
+      if (tokens > 0) tap(game, "space");
+      tap(game, "right");
+      expect(snap(game).payout?.replay).toBe(true);
+      game.step(input({ space: true }));
+      expect(snap(game).arcade.tokens).toBe(0);
+      expect(snap(game).menu).toBeNull();
+      expect(snap(game).run).toBe(tokens === 2 ? "paid" : "free");
+      expect(built).toHaveLength(2);
+      game.step(input({ space: true }));
+      expect(snap(game).arcade.tickets).toBe(tokens === 0 ? 0 : 14);
+    }
+  });
   test("a run ending with 3550 opens the payout over the minigame and adds 14 tickets", () => {
     const { game, sw } = endRun(3550);
     let s = snap(game);
@@ -541,9 +556,9 @@ describe("payout", () => {
     const sounds = heard(game, () => {
       run(game, 14 * 20 + 40);
     });
-    expect(sounds.filter((e) => e === "play:ticket")).toHaveLength(14);
+    expect(sounds.filter((e) => e === "play:ticket")).toHaveLength(8);
     s = snap(game);
-    expect(s.payout).toEqual({ score: 0, tickets: 14, total: 14, freePlay: false, counting: false });
+    expect(s.payout).toEqual({ score: 3550, tickets: 14, total: 14, freePlay: false, counting: false });
     expect(sw.updates.length).toBe(1); // never updated after the game over
   });
 
@@ -553,7 +568,7 @@ describe("payout", () => {
     tap(game, "space");
     let s = snap(game);
     expect(s.menu).toBe("payout");
-    expect(s.payout).toMatchObject({ score: 0, tickets: 14, counting: false });
+    expect(s.payout).toMatchObject({ score: 3550, tickets: 14, counting: false });
     game.step(input({ space: true, up: true }));
     s = snap(game);
     expect(s.menu).toBeNull();
@@ -812,6 +827,20 @@ describe("prize counter", () => {
     expect(snap(game).cursor).toBe(8);
   });
 
+  test("P pins a prize even when short, toggles it and clears on purchase", () => {
+    const { game } = atPrize(2, "smokeBomb");
+    tap(game, "pin");
+    expect(game.progress().pin).toBe("smokeBomb");
+    tap(game, "pin");
+    expect(game.progress().pin).toBeUndefined();
+    const rich = atPrize(50, "smokeBomb").game;
+    tap(rich, "pin");
+    tap(rich, "space");
+    tap(rich, "pin");
+    expect(rich.progress().pin).toBeUndefined();
+    expect(rich.progress().tickets).toBe(0);
+  });
+
   test("an owned prize can't be chosen: no sound, nothing taken", () => {
     const { game } = atPrize(200, "smokeBomb", ["smokeBomb"]);
     const sounds = heard(game, () => {
@@ -826,7 +855,7 @@ describe("prize counter", () => {
     const sounds = heard(game, () => {
       tap(game, "space");
     });
-    expect(sounds).toEqual(["rewind:select", "play:select"]);
+    expect(sounds).toEqual(["rewind:select", "play:select", "rewind:ticket", "play:ticket"]);
     expect(snap(game).arcade).toMatchObject({ tickets: 35, prizes: ["smokeBomb"] });
     expect(game.progress()).toMatchObject({ tickets: 35, prizes: ["smokeBomb"] });
     expect(snap(game).menu).toBe("prizeCounter");

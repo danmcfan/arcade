@@ -765,10 +765,11 @@ describe("menus over a minigame", () => {
     game.draw(r.surface);
     const all = r.text();
     expect(all).toContain("CONTROLS");
-    for (const label of ["MOVE", "ACTION", "PAUSE", "BACK", "SPACE", "ESC", "WASD"]) expect(all).toContain(label);
+    for (const label of ["MOVE", "SMOKE PRIZE / ONE PER LIFE", "PAUSE", "BACK", "SPACE", "ESC", "WASD"])
+      expect(all).toContain(label);
   });
 
-  test("the payout shows the score and tickets on rolling digits, then the totals", () => {
+  test("payout keeps the score steady while the tickets roll, then offers replay", () => {
     const game = atCabinet();
     const sw = defined(built[0]);
     sw.points = 3570;
@@ -776,8 +777,8 @@ describe("menus over a minigame", () => {
     game.step(input());
     let r = recordingSurface();
     game.draw(r.surface);
-    expect(r.text("yellow")).toBe("PAYOUT0");
-    expect(r.text("white")).toBe("SCORE3570TICKETS");
+    expect(r.text("yellow")).toBe("PAYOUT00/3SKIP");
+    expect(r.text("white")).toBe("SCORE3570TICKETSSTAMPSSPACE");
 
     // Mid-spin, digits are cut: the old one leaving, the new one arriving.
     for (let t = 0; t < 25; t++) game.step(input());
@@ -788,8 +789,8 @@ describe("menus over a minigame", () => {
     for (let t = 0; t < 14 * 20 + 40; t++) game.step(input());
     r = recordingSurface();
     game.draw(r.surface);
-    expect(r.text("yellow")).toBe("PAYOUT14");
-    expect(r.text("white")).toBe("SCORE0TICKETS");
+    expect(r.text("yellow")).toBe("PAYOUT140/3>HUB");
+    expect(r.text("white")).toBe("SCORE3570TICKETSSTAMPSREPLAY 1 TOKEN←→SPACE");
   });
 
   test("after free play the payout reads FREE PLAY: 0 TICKETS", () => {
@@ -801,7 +802,7 @@ describe("menus over a minigame", () => {
     const r = recordingSurface();
     game.draw(r.surface);
     expect(r.text("orange")).toBe("FREE PLAY: 0 TICKETS");
-    expect(r.text("white")).toBe("SCORE1420");
+    expect(r.text("white")).toBe("SCORE1420STAMPSREPLAY FREE←→SPACE");
   });
 });
 
@@ -866,7 +867,7 @@ describe("prize counter menu", () => {
     ]);
     // No title, ticket count or key hints (the scoreboard shows the counts): the prices row by row, in the
     // scoreboard's small letters, then the selected CLOSE.
-    expect(r.cards("yellow")).toBe("400400400150150150505050");
+    expect(r.cards("yellow")).toBe("400400400150150150505050STAMPS0OF3");
     expect(r.text("yellow")).toBe(">CLOSE");
     expect(r.text("red")).toBe("");
     expect(r.icons).toEqual([]);
@@ -883,10 +884,10 @@ describe("prize counter menu", () => {
     }
     r = recordingSurface();
     game.draw(r.surface);
-    expect(r.text("white")).toBe("CLOSESMOKE BOMB50SPACE: HIDE FROM BEES");
+    expect(r.text("white")).toBe("PCLOSESMOKE BOMB50SPACE: HIDE FROM BEES");
   });
 
-  test("an owned prize is greyed out and reads OWNED; on a grey card; one the player can't afford is on a red card, its price white", () => {
+  test("an owned prize is greyed out and reads OWNED; on a checked card; one the player can't afford is on a dim card, its price white", () => {
     const r = recordingSurface();
     atCounter(1, 160, ["smokeBomb"]).draw(r.surface);
     const pictures = shelfPictures(r);

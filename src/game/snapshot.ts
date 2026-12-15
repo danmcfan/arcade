@@ -70,6 +70,9 @@ export interface ArcadeSnapshot {
    * existed (which own none) still match key for key.
    */
   prizes?: PrizeId[];
+  stamps?: SoftwareName[];
+  pin?: PrizeId;
+  celebration?: number;
   /**
    * The arcade win (#143): "banner" from the run that won it until the action
    * key closes the scoreboard's banner, then "won". Absent until the player
@@ -122,7 +125,8 @@ export interface GameSnapshot extends SceneSnapshotBase {
 
 /** The payout menu (src/game/payout.ts): no Go original. */
 export interface PayoutSnapshot {
-  /** Score still shown; spins down to 0. */
+  /** Final score stays put while tickets count up. */
+  replay?: true;
   score: number;
   /** Tickets shown so far; spins up to `total`. */
   tickets: number;
@@ -277,6 +281,8 @@ export interface SweetSamSnapshot {
   flowerPopup: { points: number; ticks: number } | null;
   /** The bear's death frame (0 dazed, 1 sinking, 2 flat, 3 puddle) during a death wait; null otherwise. */
   deathFrame: number | null;
+  stamp?: true;
+  smoke?: { bombs: number; ticks: number };
 }
 
 // ---------------------------------------------------------------------------
@@ -366,6 +372,9 @@ export interface FireflySnapshot {
   dual?: true;
   /** Sparks fired this run, and sparks that hit an enemy or a captive: the -RESULTS- screen. */
   shotsFired: number;
+  firecrackers?: number;
+  glowTicks?: number;
+  stamp?: true;
   hits: number;
   /** On a Challenging Stage: enemies shot down, and ticks left of the "NUMBER OF HITS" tally (0 while it flies). */
   challenge?: { hits: number; tally: number };
@@ -453,6 +462,9 @@ export interface BrassMonkeySnapshot {
   lifts: { x: number; y: number }[];
   /** The Gnome's top, in px from the floor's top: it climbs away as a floor clears, and falls at the loop's end. */
   gnomeY: number;
+  canSkip?: true;
+  rivetReaction?: number;
+  stamp?: true;
 }
 
 /** What `Software.snapshot()` returns; `GameSnapshot.software` says which. */

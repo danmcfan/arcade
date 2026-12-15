@@ -1,5 +1,6 @@
 // Port of the Go Sweet Sam minigame's particle.go (docs/port-notes.md gives its old Go name).
 
+import type { Direction } from "../engine/input.ts";
 import * as rng from "../engine/rng.ts";
 import type { PremulColor, Surface } from "../engine/surface.ts";
 import { framesPerSecond } from "./constants.ts";
@@ -8,7 +9,7 @@ import { sweetie, type SweetieLetter } from "../ui/sweetie16.ts";
 export const maxParticles = 300;
 
 export const particleSize = 3;
-export const particleBurstBeeEatenCount = 25;
+export const particleBurstBeeEatenCount = 14;
 export const particleBurstPlayerEatenCount = 25;
 
 /** An opaque particle colour from the palette (Go's particle colours were not Sweetie 16). */
@@ -22,6 +23,8 @@ export const particleColorCyan: Readonly<PremulColor> = opaque("c");
 /** Sweetie 16 red — burst when a bee eats the player. */
 export const particleColorRed: Readonly<PremulColor> = opaque("r");
 
+const amber = opaque("o");
+const honey = opaque("y");
 export class Particle {
   x = 0;
   y = 0;
@@ -39,10 +42,11 @@ export class Particle {
  * with `Surface.fillPremul` instead (D15), so nothing is created here.
  */
 export class ParticleSystem {
+  private readonly random = rng.effects();
   readonly pool: Particle[] = Array.from({ length: maxParticles }, () => new Particle());
 
   /** Creates a cluster of particles at the given playfield coordinates. */
-  spawnBurst(x: number, y: number, col: Readonly<PremulColor>, count: number): void {
+  spawnBurst(x: number, y: number, col: Readonly<PremulColor>, count: number, travel?: Direction): void {
     if (count <= 0) {
       return;
     }
@@ -53,16 +57,24 @@ export class ParticleSystem {
         continue;
       }
 
-      const angle = rng.float() * 2 * Math.PI;
-      const speed = (50.0 + rng.float() * 100.0) / framesPerSecond;
+      const spread = this.random();
+      const angle =
+        travel === undefined
+          ? spread * 2 * Math.PI
+          : { RIGHT: Math.PI, LEFT: 0, UP: Math.PI / 2, DOWN: -Math.PI / 2 }[travel] + (spread - 0.5) * 1.65;
+      const speed = (50.0 + this.random() * 100.0) / framesPerSecond;
 
       p.x = x;
       p.y = y;
       // Math.cos/sin may differ from Go's in the last ulp (fact 3); positions are draw-only.
       p.vx = Math.cos(angle) * speed;
       p.vy = Math.sin(angle) * speed;
-      p.color = col;
-      p.maxLifeTicks = 18 + Math.trunc(rng.float() * 24); // ~0.3–0.7s at 60 ticks/s
+      p.color = travel === undefined ? col : spawned % 3 === 0 ? amber : honey;
+      if (travel !== undefined) {
+        p.x += Math.cos(angle) * 5;
+        p.y += Math.sin(angle) * 5;
+      }
+      p.maxLifeTicks = 18 + Math.trunc(this.random() * 24); // ~0.3–0.7s at 60 ticks/s
       p.lifeTicks = p.maxLifeTicks;
       p.active = true;
 
@@ -104,15 +116,16 @@ export class ParticleSystem {
 
   /** Renders active particles using bufX/bufY so they move with camera shake. */
   draw(screen: Surface, bufX: number, bufY: number): void {
-    const half = particleSize / 2;
     for (const p of this.pool) {
       if (!p.active) {
         continue;
       }
 
       const alpha = p.lifeTicks / p.maxLifeTicks;
+      const size = p.color === honey || p.color === amber ? Math.ceil(alpha * 2) : particleSize;
+      const half = size / 2;
       // A white pixel scaled by a premultiplied RGBA is exactly a premultiplied fill (D15).
-      screen.fillPremul(p.x - half + bufX, p.y - half + bufY, particleSize, particleSize, {
+      screen.fillPremul(p.x - half + bufX, p.y - half + bufY, size, size, {
         r: p.color.r,
         g: p.color.g,
         b: p.color.b,

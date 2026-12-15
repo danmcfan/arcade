@@ -1,84 +1,52 @@
-// The payout: the menu shown when a minigame ends, which turns its score into
-// tickets. The score spins down pointsPerTicket at a time while the tickets spin up one
-// at a time, on the shared slot-machine reels. The Wallet settles the tickets;
-// the payout only counts them up. Space skips to the totals,
-// and Space again closes it. After free play it only shows the score.
-// Pure game state: the Game plays the sounds and draws it.
-
-import { pointsPerTicket } from "../arcade/wallet.ts";
-import { bootReels, digits6, newDigitReels, syncAndTick, type DigitReels } from "../ui/digitReel.ts";
+// The wallet has settled the run already. Keep its score visible while tickets roll in.
+import { bootReels, digits6, newDigitReels, syncAndTick } from "../ui/digitReel.ts";
 import type { PayoutSnapshot } from "./snapshot.ts";
 
-/**
- * Ticks between two tickets. Longer than a digit spin (18 ticks), because a
- * reel ignores a new target while it is still spinning. There is no cap for
- * big scores: Space skips to the totals.
- */
+/** Longer than one reel turn. The first three tickets click individually. */
 export const ticksPerTicket = 20;
-
+const batches = 5;
 export class Payout {
-  /** Score still shown; counts down to 0. */
-  score: number;
-  /** Tickets shown so far; counts up to `total`. */
-  tickets = 0;
+  readonly score: number;
   readonly total: number;
-  /** The numbers or their reels are still moving. */
-  counting: boolean;
-  /** Closed: the Game returns to the hub. */
-  done = false;
-  readonly scoreReels: DigitReels = newDigitReels();
-  readonly ticketReels: DigitReels = newDigitReels();
-  private timer = 0;
-
   readonly freePlay: boolean;
+  tickets = 0;
+  counting: boolean;
+  done = false;
+  replay = false;
+  readonly ticketReels = newDigitReels();
+  private elapsed = 0;
+  record: "NEW BEST" | "HOUSE BEATEN" | null = null;
+  stamped = false;
+  finalWin = false;
 
-  /** `total` is the tickets the Wallet settled for the run (0 after free play). */
   constructor(score: number, total: number, freePlay: boolean) {
-    this.freePlay = freePlay;
     this.score = score;
     this.total = total;
-    this.counting = !freePlay;
-    bootReels(this.scoreReels, score);
-    bootReels(this.ticketReels, 0);
+    this.freePlay = freePlay;
+    this.counting = total > 0;
   }
 
-  /** One tick; `space` is a Space press this tick. Returns true when a ticket was paid (play its sound). */
+  /** Returns true for each audible batch. Space skips, then confirms the selected destination. */
   step(space: boolean): boolean {
-    if (this.done) return false;
     if (space) {
-      if (this.counting) this.skip();
-      else this.done = true;
+      if (this.counting) {
+        this.tickets = this.total;
+        bootReels(this.ticketReels, this.total);
+        this.counting = false;
+      } else this.done = true;
       return false;
     }
     if (!this.counting) return false;
-
-    let paid = false;
-    if (this.score > 0 || this.tickets < this.total) {
-      this.timer++;
-      if (this.timer >= ticksPerTicket) {
-        this.timer = 0;
-        if (this.tickets < this.total) {
-          this.tickets++;
-          this.score = Math.max(0, this.score - pointsPerTicket);
-          paid = true;
-        } else {
-          this.score = 0;
-        }
-      }
+    const prev = this.tickets;
+    const turn = Math.floor(++this.elapsed / ticksPerTicket);
+    if (turn <= 3) this.tickets = Math.min(turn, this.total);
+    else if (this.total > 3) {
+      const progress = Math.min(1, (turn - 3) / batches);
+      this.tickets = 3 + Math.ceil((this.total - 3) * progress * progress);
     }
-    syncAndTick(this.scoreReels, digits6(this.score));
     syncAndTick(this.ticketReels, digits6(this.tickets));
-    const settled = [...this.scoreReels, ...this.ticketReels].every((r) => !r.active);
-    if (this.score === 0 && this.tickets === this.total && settled) this.counting = false;
-    return paid;
-  }
-
-  private skip(): void {
-    this.score = 0;
-    this.tickets = this.total;
-    this.counting = false;
-    bootReels(this.scoreReels, 0);
-    bootReels(this.ticketReels, this.total);
+    this.counting = this.tickets < this.total || this.ticketReels.some((r) => r.active);
+    return prev !== this.tickets;
   }
 
   snapshot(): PayoutSnapshot {
@@ -88,6 +56,7 @@ export class Payout {
       total: this.total,
       freePlay: this.freePlay,
       counting: this.counting,
+      ...(this.replay ? { replay: true } : {}),
     };
   }
 }

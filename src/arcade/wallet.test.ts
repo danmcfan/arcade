@@ -298,3 +298,15 @@ describe("the arcade win", () => {
     expect(restored.winArcade()).toBe(false);
   });
 });
+test("each stamp updates the save once, independently of the house records", () => {
+  const w = wallet();
+  for (const name of ["sweetSam", "brassMonkey", "firefly"] as const) {
+    expect(w.stamp(name)).toBe(true);
+    expect(w.stamp(name)).toBe(false);
+  }
+  expect(w.version).toBe(3);
+  const restored = new Wallet(w.toProgress());
+  expect(restored.stamps).toEqual(w.stamps);
+  expect(restored.stamp("sweetSam")).toBe(false);
+  expect(restored.winArcade()).toBe(false);
+});

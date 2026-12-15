@@ -110,9 +110,16 @@ export class MinigameRun {
     if (!this.software.gameOver()) return false;
     const score = this.software.score();
     // Paid out at once, so a save taken during the count keeps them.
+    const name = this.software.name;
+    const best = this.wallet.highScore(name);
+    const beaten = this.wallet.beaten(name);
     const tickets = this.wallet.settleRun(this.software.name, score, this.kind);
     if (this.kind === "direct") return true;
-    this.state = { menu: "payout", payout: new Payout(score, tickets, this.kind === "free") };
+    const payout = new Payout(score, tickets, this.kind === "free");
+    payout.record = !beaten && this.wallet.beaten(name) ? "HOUSE BEATEN" : score > best ? "NEW BEST" : null;
+    payout.stamped = this.software.earnedStamp?.() === true && this.wallet.stamp(name);
+    payout.finalWin = this.wallet.victoryPending;
+    this.state = { menu: "payout", payout };
     return false;
   }
 
@@ -125,6 +132,10 @@ export class MinigameRun {
   }
 
   private updatePayout(payout: Payout, raw: Input, edges: MenuEdges): boolean {
+    if (!payout.counting && !payout.finalWin && (edges.left || edges.right)) {
+      payout.replay = !payout.replay;
+      sounds.move.blip();
+    }
     if (edges.space) sounds.select.blip();
     if (payout.step(edges.space)) sounds.ticket.blip();
     if (!payout.done) return false;

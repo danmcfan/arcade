@@ -280,9 +280,9 @@ describe("generated frames", () => {
     }
   });
 
-  test("the Gnome's frames are mirrored to 32 wide, idle, throw, then reach", () => {
+  test("the Gnome's frames are mirrored to 32 wide, idle, throw, reach, then brace", () => {
     const frames = gnomeFrames();
-    expect(frames).toHaveLength(3);
+    expect(frames).toHaveLength(4);
     for (const rows of frames) {
       checkRows("gnome", rows ?? [], { w: 32, h: 32 });
       expect(rows).toEqual(flipX(rows ?? []));

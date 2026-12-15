@@ -21,42 +21,38 @@ describe("Payout: a paid run", () => {
     expect(p.snapshot()).toEqual({ score: 3570, tickets: 0, total: 14, freePlay: false, counting: true });
   });
 
-  test("each interval the score drops pointsPerTicket and the tickets rise 1, with a ticket sound", () => {
-    const p = new Payout(3570, 14, false);
-    for (let t = 1; t < ticksPerTicket; t++) expect(p.step(false)).toBe(false);
-    expect(p.step(false)).toBe(true);
-    expect([p.score, p.tickets]).toEqual([3320, 1]);
-    for (let t = 1; t < ticksPerTicket; t++) p.step(false);
-    expect(p.step(false)).toBe(true);
-    expect([p.score, p.tickets]).toEqual([3070, 2]);
+  test("the first three clicks are individual, then the batches accelerate", () => {
+    const p = new Payout(54890, 219, false);
+    const paid: number[] = [];
+    for (let tick = 1; tick <= 180; tick++) {
+      if (p.step(false)) paid.push(p.tickets);
+      expect(p.score).toBe(54890);
+    }
+    expect(paid).toEqual([1, 2, 3, 12, 38, 81, 142, 219]);
+    expect(p.counting).toBe(false);
+    expect(p.ticketReels.map((r) => r.settledDigit)).toEqual([0, 0, 0, 2, 1, 9]);
   });
-
-  test("3570 pays 14 tickets, then the 70 left over spins to 0 with no ticket", () => {
-    const p = new Payout(3570, 14, false);
-    const paid = runOut(p);
-    expect(paid).toEqual(Array.from({ length: 14 }, (_, i) => (i + 1) * ticksPerTicket));
-    expect(p.snapshot()).toEqual({ score: 0, tickets: 14, total: 14, freePlay: false, counting: false });
+  test("even a record run finishes in under three seconds", () => {
+    for (const total of [1, 2, 3, 4, 6, 7, 14, 999999]) {
+      const p = new Payout(total * 250, total, false);
+      const clicks = runOut(p, 179);
+      expect(clicks.slice(0, 3)).toEqual([20, 40, 60].slice(0, total));
+      expect(p.counting).toBe(false);
+      expect(p.tickets).toBe(total);
+      expect(p.ticketReels.every((r) => !r.active)).toBe(true);
+    }
   });
-
-  test("the leftover spin happens one interval after the last ticket", () => {
-    const p = new Payout(270, 1, false);
-    for (let t = 0; t < ticksPerTicket; t++) p.step(false);
-    expect([p.score, p.tickets]).toEqual([20, 1]);
-    for (let t = 0; t < ticksPerTicket; t++) p.step(false);
-    expect([p.score, p.tickets]).toEqual([0, 1]);
-  });
-
-  test("a score under pointsPerTicket spins straight to 0 and pays 1 ticket", () => {
+  test("a score under pointsPerTicket pays 1 ticket", () => {
     const p = new Payout(60, 1, false);
     expect(runOut(p)).toEqual([ticksPerTicket]);
-    expect([p.score, p.tickets]).toEqual([0, 1]);
+    expect([p.score, p.tickets]).toEqual([60, 1]);
   });
 
   test("counting ends only once the reels have settled", () => {
     const p = new Payout(60, 1, false);
     for (let t = 0; t < ticksPerTicket; t++) p.step(false);
     expect(p.counting).toBe(true);
-    expect(p.scoreReels[4].active).toBe(true);
+    expect(p.ticketReels[5].active).toBe(true);
     for (let t = 0; t < digitReelDurationFrames; t++) p.step(false);
     expect(p.counting).toBe(false);
   });
@@ -64,8 +60,6 @@ describe("Payout: a paid run", () => {
   test("the reels spin towards the shown values", () => {
     const p = new Payout(3570, 14, false);
     for (let t = 0; t < ticksPerTicket; t++) p.step(false);
-    expect(p.scoreReels[3].active).toBe(true);
-    expect([p.scoreReels[3].from, p.scoreReels[3].to]).toEqual([5, 3]);
     expect(p.ticketReels[5].active).toBe(true);
     expect([p.ticketReels[5].from, p.ticketReels[5].to]).toEqual([0, 1]);
   });
@@ -74,8 +68,7 @@ describe("Payout: a paid run", () => {
     const p = new Payout(3570, 14, false);
     for (let t = 0; t < 30; t++) p.step(false);
     expect(p.step(true)).toBe(false);
-    expect(p.snapshot()).toEqual({ score: 0, tickets: 14, total: 14, freePlay: false, counting: false });
-    expect(p.scoreReels.every((r) => !r.active && r.settledDigit === 0)).toBe(true);
+    expect(p.snapshot()).toEqual({ score: 3570, tickets: 14, total: 14, freePlay: false, counting: false });
     expect(p.ticketReels.map((r) => r.settledDigit)).toEqual([0, 0, 0, 0, 1, 4]);
     p.step(false);
     expect(p.done).toBe(false);

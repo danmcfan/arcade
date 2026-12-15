@@ -193,13 +193,14 @@ describe("SweetSamSoftware.draw", () => {
     const ops = render(scene);
     expect(ops[0]).toEqual(["draw", "cabinet.png", 0, 0, 240, 304, 0, 0]);
     expect(ops[1]).toEqual(["draw", "maze.png", 0, 0, 224, 288, 9.25, 7.5]);
-    const rest = ops.slice(2);
+    expect(ops[2]).toEqual(["draw", "maze.png", 0, 0, 224, 16, 8, 8]);
+    const rest = ops.slice(3);
     // score/high dials are rounded with goRound before drawing
     expect(rest.slice(0, 4).map((o) => [o[2], o[3]])).toEqual([
-      [49, 16],
-      [57, 16],
-      [129, 16],
-      [137, 16],
+      [48, 16],
+      [56, 16],
+      [128, 16],
+      [136, 16],
     ]);
     expect(name(rest[4])).toBe("draw:flower.png");
     // player: LEFT row 2, frame trunc(2.7) = 2

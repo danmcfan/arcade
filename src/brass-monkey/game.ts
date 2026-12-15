@@ -46,13 +46,13 @@ import {
   drawOnScreen,
 } from "../ui/cabinet.ts";
 import { sweetie } from "../ui/sweetie16.ts";
-import { drawTextCentered } from "../ui/text.ts";
+import { drawKey, drawTextCentered } from "../ui/text.ts";
 import { scoreLabelsX } from "../ui/hudArt.ts";
 import { hudLabelSprite } from "../ui/hudLabels.ts";
 import { Dial, ScoreDials } from "../ui/dials.ts";
 import { conveyorFloor, girderFloor, girderTop, type Floor } from "./floors.ts";
 import { facing, Run, type Hazard, type Monkey, type RunSound } from "./play.ts";
-import { dyingTicks, escapeTicks, umbrellaFurledTicks, umbrellaPopTicks } from "./tuning.ts";
+import { wrenchReach, wrenchTicks, dyingTicks, escapeTicks, umbrellaFurledTicks, umbrellaPopTicks } from "./tuning.ts";
 import { noAdvantages, type BrassMonkeyAdvantages } from "./advantages.ts";
 
 /** The band at the top of the screen holding the score, high score and bonus. */
@@ -134,6 +134,13 @@ export class BrassMonkeySoftware implements FixedViewport {
     this.playMusic();
   }
 
+  allowIntroSkip(): void {
+    this.run.canSkip = true;
+  }
+  earnedStamp(): boolean {
+    return this.run.girderCleared;
+  }
+
   background(): Sprite {
     return backgrounds[this.run.floor] ?? imageGirderFloor;
   }
@@ -179,6 +186,10 @@ export class BrassMonkeySoftware implements FixedViewport {
   private drawScreen(screen: Surface): void {
     this.drawPlayfield(screen);
     this.drawHud(screen, cabinetInsetLeft, cabinetInsetTop);
+    if (this.run.canSkip && (this.run.phase === "intro" || this.run.phase === "howHigh")) {
+      drawKey(screen, "SPACE", cabinetInsetLeft + 76, cabinetInsetTop + 18);
+      drawTextCentered(screen, "SKIP", cabinetInsetLeft + 130, cabinetInsetTop + 20, "yellow");
+    }
   }
 
   private drawPlayfield(screen: Surface): void {
@@ -212,21 +223,48 @@ export class BrassMonkeySoftware implements FixedViewport {
       if (run.rivets[n] !== true) screen.draw(imageRivet, left + r.x - 4, top + r.y);
     });
     floor.wrenches.forEach((w, n) => {
-      if (run.wrenches[n] !== true) screen.draw(imageWrench, left + w.x - 4, top + w.y - 14);
+      if (run.wrenches[n] === true) return;
+      screen.draw(imageWrench, left + w.x - 4, top + w.y - 14);
+      if (
+        run.phase === "play" &&
+        run.monkey.wrench === 0 &&
+        run.monkey.footing === "ground" &&
+        Math.abs(w.x - run.monkey.x) < wrenchReach &&
+        Math.abs(w.y - run.monkey.y) < wrenchReach
+      )
+        drawKey(screen, "↓", left + w.x - 5, top + w.y - 29 + (Math.trunc(run.ticks / 14) % 2));
     });
     // Falling at the loop's end, the Gnome tumbles: flipped every 6 ticks.
     const tumbling = run.finalClear() && Math.trunc(run.ticks / 6) % 2 === 0;
     screen.draw(
       frame(imageGnome, gnomeColumn(run), 32, 32),
-      left + floor.gnome.x,
-      top + run.gnomeY(),
+      left +
+        floor.gnome.x +
+        (run.rivetReaction > 22 && run.phase === "play" ? Math.round(Math.sin(run.rivetReaction * 0.55) * 2) : 0),
+      top + run.gnomeY() + (run.rivetReaction > 0 && run.phase === "play" ? 2 : 0),
       tumbling ? { flipX: true } : undefined,
     );
+    if (run.rivetReaction > 0 && run.phase === "play") {
+      const x = left + floor.gnome.x,
+        y = top + run.gnomeY();
+      if (run.rivetReaction > 32) drawTextCentered(screen, "!", x + 31, y - 3, "yellow");
+    }
     if (floor.furnace !== undefined) {
       // Lit, its flames flicker every 8 ticks.
       const col = run.furnaceLit ? 1 + (Math.trunc(run.ticks / 8) % 2) : 0;
       screen.draw(frame(imageFurnace, col, 16, 24), left + floor.furnace.x - 8, top + floor.furnace.y - 24);
     }
+    if (run.introShaking())
+      for (let j = 0; j < 10; j++) {
+        const d = (run.ticks + 3 * j) % 9;
+        screen.fillRect(
+          left + floor.gnome.x + 16 + (j % 2 === 0 ? -1 : 1) * (14 + d + j),
+          top + run.gnomeY() + 30 - ((j * d) % 8),
+          2,
+          1,
+          j % 2 === 0 ? sweetie.y : sweetie.o,
+        );
+      }
     for (const h of run.hazards) drawHazard(screen, h, floor, left, top, run.ticks);
     // The monkey comes on when the floor starts; losing a life, it spins and falls (deathColumn).
     if (run.phase === "dying") {
@@ -259,6 +297,26 @@ export class BrassMonkeySoftware implements FixedViewport {
       screen.draw(frame(imageMonkey, 0, 16, 16), left + hud.livesLeft + 16 * n, top + hud.livesTop);
     screen.draw(hudLabelSprite("loop"), left + hud.loop, top + hud.loopTop);
     this.loopDial.draw(screen, left, top);
+    if (run.phase === "play") {
+      run.rivets.forEach((pulled, n) => {
+        const x = left + 64 + n * 8,
+          y = top + 22;
+        screen.fillRect(x, y, 6, 5, pulled ? sweetie.d : sweetie.o);
+        screen.fillRect(x + 1, y + 1, 4, 2, pulled ? sweetie.k : sweetie.y);
+      });
+      if (run.monkey.wrench > 0) {
+        const x = left + 64,
+          y = top + 28;
+        screen.fillRect(x, y, 62, 3, sweetie.k);
+        screen.fillRect(
+          x + 1,
+          y + 1,
+          Math.ceil((60 * run.monkey.wrench) / wrenchTicks),
+          1,
+          run.wrenchFlashing() ? sweetie.o : sweetie.c,
+        );
+      }
+    }
   }
 
   gameOver(): boolean {
@@ -309,6 +367,9 @@ export class BrassMonkeySoftware implements FixedViewport {
       howHighStack: run.howHighStack(),
       lifts: run.lifts().map((l) => ({ x: l.x0, y: l.y })),
       gnomeY: run.gnomeY(),
+      ...(run.canSkip ? { canSkip: true } : {}),
+      ...(run.rivetReaction ? { rivetReaction: run.rivetReaction } : {}),
+      ...(run.girderCleared ? { stamp: true } : {}),
     };
   }
 }
@@ -370,7 +431,8 @@ export function deathColumn(phaseTicks: number): number {
 
 /** The Gnome's sheet column: reaching as it climbs (in the intro and away from a clear) and as it hops to stomp, arms up as it throws and as it falls at the loop's end, else idle. */
 export function gnomeColumn(run: Run): number {
-  if (run.finalClear()) return 1;
+  if (run.finalClear() || (run.rivetReaction > 27 && run.phase === "play")) return 1;
+  if (run.rivetReaction > 0 && run.phase === "play") return 3;
   if (run.introGnomeRise() > 0 || run.gnomeClimbing()) return Math.trunc(run.ticks / 10) % 2 === 0 ? 2 : 0;
   if (run.introHop() > 0) return 2;
   return run.gnomeThrowing() ? 1 : 0;
@@ -426,12 +488,13 @@ function drawUmbrella(screen: Surface, m: Monkey, left: number, top: number, pop
 /** The held wrench, swinging every 8 ticks: raised over the monkey's head, then down in front of it. */
 function drawWrench(screen: Surface, m: Monkey, left: number, top: number, ticks: number): void {
   const face = facing(m);
+  const alpha = 0.45 + (0.55 * m.wrench) / wrenchTicks;
   if (Math.trunc(ticks / 8) % 2 === 0) {
-    screen.draw(imageWrench, left + m.x - 4 + face * 3, top + m.y - 26);
+    screen.draw(imageWrench, left + m.x - 4 + face * 3, top + m.y - 26, { alpha });
     return;
   }
   const x = m.left ? m.x - 18 : m.x + 4;
-  screen.draw(imageWrenchSwing, left + x, top + m.y - 12, m.left ? { flipX: true } : undefined);
+  screen.draw(imageWrenchSwing, left + x, top + m.y - 12, { alpha, flipX: m.left });
 }
 
 function drawHazard(screen: Surface, h: Hazard, floor: Floor, left: number, top: number, ticks: number): void {

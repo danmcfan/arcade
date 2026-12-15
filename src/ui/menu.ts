@@ -5,7 +5,8 @@
 // bigger minigame layouts.
 
 import type { Surface } from "../engine/surface.ts";
-import { drawKey, drawPanel, drawText, drawTextCentered, keyWidth, textWidth, type Ink } from "./text.ts";
+import { sweetie } from "./sweetie16.ts";
+import { drawHeading, drawKey, drawPanel, drawText, drawTextCentered, keyWidth, textWidth, type Ink } from "./text.ts";
 
 /** Sweetie 16 #1a1c2c at 75%, premultiplied: darkens what is behind a panel. */
 export const dimColour = { r: 20, g: 21, b: 33, a: 192 };
@@ -43,6 +44,7 @@ export function drawMenuItems(
       return;
     }
     const half = Math.trunc(textWidth(label) / 2);
+    screen.fillRect(centre - half - 10, y - 2, half * 2 + 20, 11, sweetie.n);
     drawTextCentered(screen, label, centre, y, grey ? "grey" : "yellow");
     drawText(screen, ">", centre - half - 8 - off, y, "yellow");
     drawText(screen, "<", centre - half + textWidth(label) + 4 + off, y, "yellow");
@@ -86,6 +88,11 @@ function keysWidth(row: ControlRow): number {
 export function drawStackedControls(screen: Surface, rows: readonly ControlRow[], centre: number, top: number): void {
   rows.forEach((row, r) => {
     const y = top + r * stackedRowHeight;
+    if (row.keys.length === 0) {
+      screen.fillRect(centre - 85, y + 2, 170, 14, sweetie.d);
+      drawTextCentered(screen, row.label, centre, y + 5, "yellow");
+      return;
+    }
     drawTextCentered(screen, row.label, centre, y, "white");
     let x = centre - Math.trunc(keysWidth(row) / 2);
     row.keys.forEach((group, g) => {
@@ -132,7 +139,7 @@ export function drawPausePanel(
   const extra = note ? textWidth(note.text) + 12 : 0;
   const w = pausePanelWidth + extra;
   drawPanel(screen, centre - w / 2, y, w, pausePanelHeight(items.length));
-  drawTextCentered(screen, "PAUSED", centre, y + 8, "yellow");
+  drawHeading(screen, "PAUSED", centre, y + 8);
   const listCentre = centre - extra / 2;
   drawMenuItems(screen, items, cursor, y + 22, tick, listCentre);
   if (note) {
@@ -156,6 +163,6 @@ export function drawControlsPanel(screen: Surface, rows: readonly ControlRow[], 
   const h = controlsPanelHeight(rows.length);
   const centre = x + w / 2;
   drawPanel(screen, x, y, w, h);
-  drawTextCentered(screen, "CONTROLS", centre, y + 8, "yellow");
+  drawHeading(screen, "CONTROLS", centre, y + 8);
   drawStackedControls(screen, rows, centre, y + 20);
 }

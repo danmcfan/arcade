@@ -150,7 +150,7 @@ export const owlArt: readonly string[] = [
 export const owlHurtColours: Readonly<Record<string, SweetieLetter>> = { r: "b", o: "B", y: "c" };
 
 /** An enemy shot: a falling ember. 4×8, drawn centred on the shot's position. */
-export const shotArt: readonly string[] = ["....", ".rr.", "roor", "ryyr", "ryyr", "roor", ".rr.", "...."];
+export const shotArt: readonly string[] = [".rr.", ".oo.", "koor", "kyyk", "kwwk", "kyyk", "koor", ".kk."];
 
 /**
  * The hit effect: 5 frames of a burst of light, each 32×32. Each frame is

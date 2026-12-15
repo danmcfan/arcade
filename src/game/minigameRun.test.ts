@@ -212,15 +212,15 @@ describe("payout", () => {
     expect([wallet.highScore("sweetSam"), wallet.tickets]).toEqual([3570, 14]);
     heard = [];
     for (let t = 0; t < 14 * 20 + 40; t++) expect(step()).toBe(false);
-    expect(heard.filter((e) => e === "play:ticket")).toHaveLength(14);
-    expect(run.snapshot().payout).toEqual({ score: 0, tickets: 14, total: 14, freePlay: false, counting: false });
+    expect(heard.filter((e) => e === "play:ticket")).toHaveLength(8);
+    expect(run.snapshot().payout).toEqual({ score: 3570, tickets: 14, total: 14, freePlay: false, counting: false });
     expect(sw.updates).toHaveLength(1); // never updated after the game over
   });
 
   test("Space skips to the totals, Space again ends the run and hides the held Space", () => {
     const { run, tap, step, keys } = ended(3570);
     tap("space");
-    expect(run.snapshot().payout).toMatchObject({ score: 0, tickets: 14, counting: false });
+    expect(run.snapshot().payout).toMatchObject({ score: 3570, tickets: 14, counting: false });
     expect(step({ space: true, up: true })).toBe(true);
     expect(keys.unmasked(input({ space: true })).space).toBe(false);
   });

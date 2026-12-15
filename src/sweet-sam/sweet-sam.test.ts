@@ -108,14 +108,14 @@ function run(seed: number, ticks: number): Tick[] {
 const trace = run(8, 6000);
 
 describe("Sweet Sam end state of the seed 8 run (TypeScript regression lock)", () => {
-  // This pins what the TypeScript run reaches (re-pinned for #157's cornering, #158's no-up junctions, #159's up overflow, #151's sleepy home bees, #153's eyes, #201's tile eating, #226's home bobbing and exits, #225's scatter corners, #222's same-tile catch, #223's direction-dependent cornering window, #219's Table A.1 values and the swap and after-move bee catch).
+  // Cosmetic randomness has its own stream. This pins what the TypeScript run reaches (re-pinned for #157's cornering, #158's no-up junctions, #159's up overflow, #151's sleepy home bees, #153's eyes, #201's tile eating, #226's home bobbing and exits, #225's scatter corners, #222's same-tile catch, #223's direction-dependent cornering window, #219's Table A.1 values and the swap and after-move bee catch).
   test("rng, score and items hash at tick 6000", () => {
     const last = trace.at(-1);
     expect({
       rng: last?.rng,
       score: last?.sw.score,
       itemsHash: last?.sw.itemsHash,
-    }).toEqual<unknown>({ rng: 3922227219, score: 2760, itemsHash: 339840839 });
+    }).toEqual<unknown>({ rng: 943965363, score: 1980, itemsHash: 3770017948 });
   });
 });
 

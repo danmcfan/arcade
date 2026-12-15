@@ -3,7 +3,7 @@
 // dive at the firefly, dropping shots. Headless and on ticks (ADR 0002, ADR
 // 0003); every random choice goes through src/engine/rng.ts. draw.ts draws it.
 
-import { noAdvantages, type FireflyAdvantages } from "./advantages.ts";
+import { rechargeHits, noAdvantages, type FireflyAdvantages } from "./advantages.ts";
 import { sounds } from "../engine/assets.ts";
 import type { Sound } from "../engine/audio.ts";
 import type { Input } from "../engine/input.ts";
@@ -500,7 +500,14 @@ export class FireflySoftware implements FixedViewport {
   results = 0;
   /** Fire was down last tick: a skip needs a fresh press, not fire held on from play. */
   private fireWasDown = false;
-  /** Firecrackers this stage has left (#268); each stage brings them back. */
+  /** One charge at a time. Only the Challenging Stage can restore it. */
+  private perfectWave = false;
+  constellation: Vec[] = [];
+  glowTicks = 0;
+  trail: Vec[] = [];
+  earnedStamp(): boolean {
+    return this.perfectWave;
+  }
   firecrackers: number;
   /** Up was down last tick: a tap is a fresh press. */
   private upWasDown = false;
@@ -513,6 +520,12 @@ export class FireflySoftware implements FixedViewport {
 
   update(i: Input): void {
     if (this.over) return;
+    if (this.glowTicks > 0) this.glowTicks--;
+    if (this.respawn > 0) this.trail.length = 0;
+    else {
+      this.trail.unshift({ ...this.player });
+      if (this.trail.length > 10) this.trail.pop();
+    }
     const firePressed = i.space && !this.fireWasDown;
     this.fireWasDown = i.space;
     const upPressed = i.up && !this.upWasDown;
@@ -1001,8 +1014,19 @@ export class FireflySoftware implements FixedViewport {
   /** A Challenging Stage hit scores as a diving kill, and the last of a wave scores its wave bonus. */
   private shootChallenger(e: Enemy, wave: NonNullable<Enemy["wave"]>): void {
     this.points += points(e.kind, true);
-    if (this.challenge !== null) this.challenge.hits++;
+    if (this.challenge !== null) {
+      this.challenge.hits++;
+      if (this.challenge.hits === rechargeHits && this.advantages.firecrackers > 0 && this.firecrackers === 0) {
+        this.firecrackers = 1;
+        play(sounds.extraLife);
+      }
+    }
+    wave.stars ??= [];
+    wave.stars.push({ x: e.x, y: e.y });
     if (++wave.kills < challengeWaveSize) return;
+    this.perfectWave = true;
+    this.constellation = wave.stars;
+    this.glowTicks = 64;
     const bonus = waveBonus(this.stage);
     this.points += bonus;
     this.bonuses.push({ points: bonus, x: e.x, y: e.y, ticks: bonusTicks });
@@ -1080,7 +1104,7 @@ export class FireflySoftware implements FixedViewport {
    * stays unlit.
    */
   private setOffFirecracker(): void {
-    if (this.firecrackers === 0) return;
+    if (this.firecrackers === 0 || this.challenge !== null) return;
     const inSky = this.enemies.filter((e) => e.deadFrames === 0 && e.state !== "waiting");
     if (inSky.length === 0) return;
     this.firecrackers--;
@@ -1141,7 +1165,9 @@ export class FireflySoftware implements FixedViewport {
   private nextStage(): void {
     this.stage++;
     this.stageTick = 0;
-    this.firecrackers = this.advantages.firecrackers;
+    this.glowTicks = 0;
+    this.constellation = [];
+    this.lastUpTap = -Infinity;
     const challenging = isChallengingStage(this.stage);
     this.challenge = challenging ? { hits: 0, tally: 0 } : null;
     this.enemies = challenging ? newChallengeEnemies(this.stage) : newStageEnemies();
@@ -1223,6 +1249,9 @@ export class FireflySoftware implements FixedViewport {
             },
           }),
       ...(this.dual ? { dual: true as const } : {}),
+      ...(this.advantages.firecrackers > 0 ? { firecrackers: this.firecrackers } : {}),
+      ...(this.perfectWave ? { stamp: true } : {}),
+      ...(this.glowTicks > 0 ? { glowTicks: this.glowTicks } : {}),
       shotsFired: this.shotsFired,
       hits: this.hits,
       ...(this.challenge === null ? {} : { challenge: { ...this.challenge } }),

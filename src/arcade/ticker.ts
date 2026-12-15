@@ -16,7 +16,7 @@ import type { Surface } from "../engine/surface.ts";
 import { minigameTitled } from "../game/minigames.ts";
 import type { NoticeKind } from "./changeMachine.ts";
 import type { Faced } from "./update.ts";
-import { ticketsPerToken } from "./wallet.ts";
+import { houseHighScores, ticketsPerToken } from "./wallet.ts";
 import { sweetie } from "../ui/sweetie16.ts";
 import {
   bulbLit,
@@ -46,6 +46,9 @@ export interface TickerGlyph {
 /** What the board shows: the counts, or what the player faces. */
 export interface TickerView {
   tokens: number;
+  best?: number;
+  stamped?: boolean;
+  facingTicks?: number;
   tickets: number;
   faced: Faced | null;
   /** The faced cabinet's HI once it is beaten; null while it is not. */
@@ -107,7 +110,13 @@ export function tickerLetters(v: TickerView, tick: number): TickerGlyph[] {
   if (v.faced === "prizeCounter") return named(prizeCounterLabel, "orange", interactPrompt);
   if (v.faced === "changeMachine") return changeMachineLetters(v.notice, tick);
   if (v.faced !== null) {
-    const t = minigameTitled(v.faced).titleCard;
+    const game = minigameTitled(v.faced);
+    const t = game.titleCard;
+    if (v.tokens === 0) return named(freePlay, t.ink, "NO TICKETS");
+    const page = Math.floor((v.facingTicks ?? 0) / 132) % (v.stamped === true ? 2 : 3);
+    if (page === 1 && v.best !== undefined)
+      return named("BEST " + shown(v.best), t.ink, "HOUSE " + shown(houseHighScores[game.name]));
+    if (page === 2) return named("STAMP", t.ink, game.stampGoal);
     if (v.beatenHi === null) return named(t.text, t.ink, playPrompt);
     const starX = tickerRight - tickerTextWidth(star);
     const hi = shown(v.beatenHi);

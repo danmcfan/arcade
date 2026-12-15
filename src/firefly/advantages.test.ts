@@ -126,7 +126,7 @@ describe("Firefly prize advantages", () => {
     expect(f.firecrackers).toBe(1);
   });
 
-  test("the firecracker: once a stage; the next stage brings it back", () => {
+  test("the firecracker: an ordinary stage cannot relight a spent fuse", () => {
     const f = withEnemies(["firecracker"]);
     tapTwice(f, 5);
     expect(f.firecrackers).toBe(0);
@@ -136,6 +136,29 @@ describe("Firefly prize advantages", () => {
     tapTwice(f, 5);
     expect(inSky(f)).toBe(left);
     f.jumpTo(f.stage + 1);
+    expect(f.firecrackers).toBe(0);
+  });
+
+  test("16 real hits earn one charge for regular play, a perfect wave earns a stamp", () => {
+    const f = run(["firecracker"]);
+    f.jumpTo(3);
+    f.firecrackers = 0;
+    for (let i = 0; i < 16; i++) {
+      const target = f.enemies.find((e) => e.state === "waiting");
+      if (!target) throw new Error("missing challenger");
+      const p = { x: 120, y: 96 };
+      target.state = "entering";
+      target.path = [{ p0: p, p1: p, p2: p, p3: p }];
+      target.tStep = 0.001;
+      f.sparks.push({ x: 120, y: 102 });
+      f.update(NO_INPUT);
+      expect(f.firecrackers).toBe(i === 15 ? 1 : 0);
+    }
+    expect(f.earnedStamp()).toBe(true);
+    expect(f.constellation).toHaveLength(8);
+    tapTwice(f, 5);
+    expect(f.firecrackers).toBe(1);
+    f.jumpTo(4);
     expect(f.firecrackers).toBe(1);
   });
 

@@ -17,6 +17,9 @@ export interface Software {
   /** `buffer` is the playfield margin: 16, or 0 for a `FixedViewport`. */
   draw(screen: Surface, buffer: number): void;
   gameOver(): boolean;
+  /** A cabinet's one-time stamp goal has been reached this run. */
+  earnedStamp?(): boolean;
+  allowIntroSkip?(): void;
   score(): number;
   /** §4.3; the matching type in snapshot.ts (`SweetSamSnapshot`, …). */
   snapshot(): SoftwareSnapshot;

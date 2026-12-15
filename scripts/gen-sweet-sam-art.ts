@@ -158,14 +158,18 @@ export function mazeLetter(x: number, y: number): SweetieLetter {
   if (label !== undefined && isLetter(label)) return label;
   if (tileUnder(x, y) === "=" && doorBarRows.includes(y % tile) && !inCorridor(x, y)) return doorBar;
   if (!isWax(x, y)) return mazeBackground;
-  return onRim(x, y) ? waxRim : waxFill;
+  // A lit inner lip, amber face and a narrow cast shadow under each wax shelf.
+  if (onRim(x, y)) return waxRim;
+  if (!isWax(x, y - 2) || !isWax(x - 2, y)) return waxFill;
+  if (!isWax(x, y + 3) || !isWax(x + 2, y)) return "r";
+  return waxRim;
 }
 
 /** The letter at pixel (x, y) of maze-flash.png: the maze with its wax in the flash colours. */
 export function mazeFlashLetter(x: number, y: number): SweetieLetter {
   const letter = mazeLetter(x, y);
   if (letter === waxFill) return waxFlashFill;
-  if (letter === waxRim) return waxFlashRim;
+  if (letter === waxRim || letter === "r") return waxFlashRim;
   return letter;
 }
 
@@ -233,19 +237,30 @@ export function liftRows(rows: Rows, n: number): string[] {
 export function beeFrame(kind: SweetSamEnemyKind, beat: number, look: "awake" | "sleepy" | "waking"): string[] {
   const b = beeBeats[beat];
   if (b === undefined) throw new Error(`no bee wing beat ${beat}`);
-  const rows = frameOf(beeFlight, b.frame);
+  const rows = frameOf(beeFlight, look === "waking" ? 0 : b.frame);
+  if (look === "sleepy") {
+    // Fold the wing on to the back, leaving the lower vein against the thorax.
+    const folded = rows.map((line, y) => (y < 5 ? line.replaceAll(/[wl]/gu, ".") : line));
+    folded[4] = "....wwwwl" + (rows[4] ?? "").slice(9);
+    folded[5] = "...ww" + (rows[5] ?? "").slice(5);
+    folded[6] = "..www" + (rows[6] ?? "").slice(5);
+    return liftRows(
+      recolour(overlay(folded, [".y", "kk"], beeEye[0] - 1, beeEye[1] - 1), {
+        y: sleepyLook.body,
+        w: sleepyLook.wings,
+        l: sleepyLook.veins,
+      }),
+      b.bob,
+    );
+  }
   let out: string[];
   if (look === "awake") {
     out = recolour(rows, { y: beeBodies[kind] });
   } else {
-    const colours = look === "sleepy" ? sleepyLook : wakingLook;
+    const colours = wakingLook;
     const [ex, ey] = beeEye;
     out = recolour(rows, { y: colours.body, w: colours.wings, l: colours.veins });
-    // Sleepy: the eye shut, a lid across the pupil. Waking: the eye wide, the pupil twice as tall.
-    out =
-      look === "sleepy"
-        ? overlay(out, [`.${colours.body}`, "kk"], ex - 1, ey - 1)
-        : overlay(out, ["k", "k"], ex, ey - 1);
+    out = overlay(out, ["k", "k"], ex, ey - 1);
   }
   return liftRows(out, b.bob);
 }

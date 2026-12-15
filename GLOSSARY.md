@@ -125,7 +125,7 @@ An item the monkey collects in Brass Monkey for points.
 _Avoid_: coin, pickup
 
 **Wrench**:
-An item the monkey picks up in Brass Monkey. For a few seconds the monkey swings it, smashing any hazard it hits for points, and can't jump or climb.
+Hold Down by a wrench in Brass Monkey to pick it up. For ten seconds the monkey swings it, smashing any hazard it hits for points, and can't jump or climb.
 _Avoid_: hammer, power-up
 
 ## Economy
@@ -143,8 +143,14 @@ The reward the payout gives when a minigame ends: one per 250 points, at least o
 _Avoid_: points
 
 **Payout**:
-The menu shown when a minigame ends, which turns the score into tickets.
+The screen at the end of a run. The final score stays visible while the tickets roll in. The player can skip the count, return to the hub or replay.
 _Avoid_: reward screen, cutscene
+
+**Stamp**:
+A one-time reward for catching a bee, clearing the girder floor or hitting every enemy in one challenge wave. Finishing a run with a new stamp lights the corresponding cabinet. All three unlock decorative gold crowns.
+
+**Pinned prize**:
+One unowned prize the player chooses to track. The payout shows their progress toward its price. Buying it clears the pin.
 
 **Prize counter**:
 The place in the hub where the player spends tickets on prizes: the prize desk across the bottom of the room, with its employee, and the menu it opens. What it offers, and at what price, comes from the wallet.
@@ -155,7 +161,7 @@ The arcade worker behind the prize counter who serves the player.
 _Avoid_: counter worker, clerk, shopkeeper
 
 **Scoreboard**:
-The LED board on the hub's wall that shows the player's tokens and tickets, and the faced cabinet's name.
+The LED board on the hub's wall that shows the player's tokens and tickets, and the faced cabinet's name. While the player faces a cabinet it cycles through the play prompt, personal best and house high score, and the stamp goal. At zero tokens it warns that free play pays no tickets.
 _Avoid_: HUD, status bar
 
 **Last-chance token**:
@@ -197,7 +203,7 @@ What the page opens on: the logo plus Continue and New game.
 _Avoid_: main menu, start screen
 
 **Save**:
-What Continue restores: the wallet (the player's high score on each machine, the player's tokens and tickets, the prizes they own, and whether the player has had the arcade win) and where the player stood. Minigame progress is not part of it.
+What Continue restores: the wallet (the player's high score on each machine, the player's tokens and tickets, the prizes they own, their stamps and pinned prize, and whether the player has had the arcade win) and where the player stood. Minigame progress is not part of it.
 _Avoid_: save file, progress, slot
 
 **Continue**:

@@ -17,7 +17,19 @@ export function state(): number {
 /** Uniform in [0, 1). Replaces Go `rand.Float64()`. */
 export function float(): number {
   a = (a + 0x6d2b79f5) >>> 0;
-  let t = a;
+  return mix(a);
+}
+
+/** Private visual stream. Drawing or removing an effect cannot change gameplay. */
+export function effects(): () => number {
+  let value = state();
+  return (): number => {
+    value = (value + 0x6d2b79f5) >>> 0;
+    return mix(value);
+  };
+}
+function mix(value: number): number {
+  let t = value;
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;

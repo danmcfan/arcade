@@ -6,8 +6,10 @@
 import { advantagesFrom, type PrizeSpec } from "../game/prize.ts";
 import { maxSparks, playerSpeed, startLives } from "./rules.ts";
 
-/** Firecracker: screen clears each stage gets, set off with a double tap of up (#268). */
+/** Firecracker: screen clears a run starts with, set off with a double tap of up (#268). */
 export const firecrackerUses = 1;
+/** Hit this many challengers to light a spent fuse for the next regular stage. */
+export const rechargeHits = 16;
 
 /** Glow stick: sparks allowed on the screen at once (rather than 2). */
 export const glowStickMaxSparks = 3;
@@ -18,7 +20,7 @@ export const wingsPlayerSpeed = 2.5;
 /** The values a Firefly run starts with. */
 export type FireflyAdvantages = {
   lives: number;
-  /** Firecrackers each stage gets: up shoots down every enemy in the sky. */
+  /** Firecrackers at the start of the run: double Up shoots down every enemy in the sky. */
   firecrackers: number;
   maxSparks: number;
   playerSpeed: number;

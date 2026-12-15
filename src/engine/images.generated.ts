@@ -74,7 +74,7 @@ export const images = {
   font: imageAsset(fontUrl, 128, 224),
   titleLogo: imageAsset(titleLogoUrl, 192, 72),
   icons: imageAsset(iconsUrl, 23, 9),
-  ticker: imageAsset(tickerUrl, 141, 30),
+  ticker: imageAsset(tickerUrl, 145, 30),
   panel: imageAsset(panelUrl, 16, 16),
   cards: imageAsset(cardsUrl, 43, 10),
   employee: imageAsset(employeeUrl, 16, 24),
@@ -108,7 +108,7 @@ export const fireflyImages = {
 export const brassMonkeyImages = {
   monkey: imageAsset(brassMonkeyMonkeyUrl, 96, 16),
   monkeyDeath: imageAsset(brassMonkeyMonkeyDeathUrl, 96, 24),
-  gnome: imageAsset(brassMonkeyGnomeUrl, 96, 32),
+  gnome: imageAsset(brassMonkeyGnomeUrl, 128, 32),
   gear: imageAsset(brassMonkeyGearUrl, 48, 12),
   furnace: imageAsset(brassMonkeyFurnaceUrl, 48, 24),
   ember: imageAsset(brassMonkeyEmberUrl, 48, 12),

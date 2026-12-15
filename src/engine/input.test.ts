@@ -44,6 +44,12 @@ describe("readInput", () => {
     expect(readInput(new Set(["KeyQ"]), new Set())).toEqual(held({ escape: true }));
   });
 
+  test("P pins only on a fresh press without Shift", () => {
+    expect(readInput(new Set(["KeyP"]), new Set(["KeyP"])).pin).toBe(true);
+    expect(readInput(new Set(["KeyP"]), new Set()).pin).toBeUndefined();
+    expect(readInput(new Set(["ShiftLeft", "KeyP"]), new Set(["KeyP"])).pin).toBeUndefined();
+  });
+
   test("shiftP needs Shift held and P just pressed this tick", () => {
     expect(readInput(new Set(["ShiftLeft", "KeyP"]), new Set(["KeyP"])).shiftP).toBe(true);
     expect(readInput(new Set(["ShiftRight", "KeyP"]), new Set(["KeyP"])).shiftP).toBe(true);

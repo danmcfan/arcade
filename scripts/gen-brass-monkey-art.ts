@@ -44,6 +44,7 @@ import {
   gnomeArmsReach,
   gnomeArmsUp,
   gnomeBody,
+  gnomeBrace,
   ladder,
   monkeyClimb,
   monkeyHead,
@@ -142,7 +143,15 @@ const withArms = (arms: Part): string[] => overlay(gnomeBody, arms.rows, arms.x,
 
 /** The Gnome's sheet frames, mirrored and outlined: idle, throw, reach (climbing and stomping). */
 export function gnomeFrames(): Rows[] {
-  return [gnomeArmsDown, gnomeArmsUp, gnomeArmsReach].map((arms) => outline(mirrorX(withArms(arms))));
+  const standing = [gnomeArmsDown, gnomeArmsUp, gnomeArmsReach].map((arms) => outline(mirrorX(withArms(arms))));
+  // Lower the goggles and the pupils as the Gnome looks down at the gap.
+  const brace = overlay(
+    withArms(gnomeBrace),
+    ["wwwwwwww", "wmcccmmm", "wmcwcooo", "wwmmmooo", "woowwooo", "wooooooy", "roookoro", "roookroo"],
+    6,
+    11,
+  );
+  return [...standing, outline(mirrorX(brace))];
 }
 
 /** The gear's sheet frames, outlined: its two turns, then the same hot. */
@@ -329,7 +338,7 @@ export const brassMonkeyImagesDir = "src/assets/images/brass-monkey";
 export const brassMonkeyArtFiles: readonly ImageOutput[] = [
   imageOutput(join(brassMonkeyImagesDir, "monkey.png"), 96, 16, () => sheet(monkeyFrames())),
   imageOutput(join(brassMonkeyImagesDir, "monkey-death.png"), 96, 24, () => sheet(monkeyDeathFrames())),
-  imageOutput(join(brassMonkeyImagesDir, "gnome.png"), 96, 32, () => sheet(gnomeFrames())),
+  imageOutput(join(brassMonkeyImagesDir, "gnome.png"), 128, 32, () => sheet(gnomeFrames())),
   imageOutput(join(brassMonkeyImagesDir, "gear.png"), 48, 12, () => sheet(gearFrames())),
   imageOutput(join(brassMonkeyImagesDir, "furnace.png"), 48, 24, () => sheet(furnaceFrames())),
   imageOutput(join(brassMonkeyImagesDir, "ember.png"), 48, 12, () => sheet(emberFrames())),

@@ -209,3 +209,23 @@ describe("marquee bulbs", () => {
     }
   });
 });
+test("a faced cabinet cycles its records and missing stamp, with a persistent warning for free play", () => {
+  for (const g of minigames) {
+    const v = {
+      tokens: 2,
+      tickets: 50,
+      faced: g.title,
+      best: 999999,
+      beatenHi: null,
+      notice: null,
+      arcadeWinBanner: false,
+    };
+    expect(text({ ...v, facingTicks: 132 })).toContain("BEST999999HOUSE");
+    expect(text({ ...v, facingTicks: 264 })).toBe("STAMP" + g.stampGoal.replaceAll(" ", ""));
+    expect(text({ ...v, facingTicks: 264, stamped: true })).not.toContain("STAMP");
+    for (const facingTicks of [0, 132, 264]) {
+      onBoard({ ...v, facingTicks });
+      expect(text({ ...v, facingTicks, tokens: 0 })).toBe("FREEPLAYNOTICKETS");
+    }
+  }
+});

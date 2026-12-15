@@ -44,7 +44,7 @@ function holding(): BrassMonkeySoftware {
   const [spot] = g.run.currentFloor().wrenches;
   g.run.monkey.x = spot?.x ?? 0;
   g.run.monkey.y = spot?.y ?? 0;
-  g.update(NO_INPUT);
+  g.update(held({ down: true }));
   return g;
 }
 
@@ -501,7 +501,7 @@ describe("draw", () => {
     expect(at(imageWrench).map((c) => [c.x, c.y])).toContainEqual([8 + (spot?.x ?? 0) - 4, 40 + (spot?.y ?? 0) - 14]);
     g.run.monkey.x = spot?.x ?? 0;
     g.run.monkey.y = spot?.y ?? 0;
-    g.update(NO_INPUT);
+    g.update(held({ down: true }));
     const swings = new Set<string>();
     for (let n = 0; n < 16; n++) {
       g.update(NO_INPUT);
