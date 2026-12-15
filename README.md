@@ -7,25 +7,27 @@
   <strong><a href="https://arcade.dannyobrien.dev/">Play Arcade in your browser</a></strong> · Keyboard required
 </p>
 
-|                                                               Brass Monkey                                                               |                                                       Sweet Sam                                                        |                                                              Firefly                                                              |
-| :--------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/media/brass-monkey.gif" width="240" alt="The robot monkey jumps rolling gears, climbs the ladders and reaches the exit."> | <img src="docs/media/sweet-sam.gif" width="240" alt="Sam eats a honey pot and catches three sleepy bees in the maze."> | <img src="docs/media/firefly.gif" width="240" alt="The firefly weaves under diving insects and fires sparks into the formation."> |
-|                                          Jump over gears and climb out of the gnome’s factory.                                           |                               Eat the honey drops. Grab a honey pot and chase the bees.                                |                                      Dodge swooping owls and fire sparks at moths and wasps.                                      |
-|                                                             Beat **25,000**                                                              |                                                    Beat **30,000**                                                     |                                                          Beat **40,000**                                                          |
+<p align="center">
+  <img src="docs/media/brass-monkey.gif" width="32%" alt="The robot monkey jumps rolling gears, climbs the ladders and reaches the exit.">
+  <img src="docs/media/sweet-sam.gif" width="32%" alt="Sam eats a honey pot and catches three sleepy bees in the maze.">
+  <img src="docs/media/firefly.gif" width="32%" alt="The firefly weaves under diving insects and fires sparks into the formation.">
+</p>
+
+- **Brass Monkey** · Jump over gears and climb out of the gnome’s factory. Beat **25,000**.
+- **Sweet Sam** · Eat the honey drops. Grab a honey pot and chase the bees. Beat **30,000**.
+- **Firefly** · Dodge swooping owls and fire sparks at moths and wasps. Beat **40,000**.
 
 ## The prize counter
 
-<img align="right" src="docs/media/hub.gif" width="320" alt="Walking from Firefly to the prize counter, buying a Smoke Bomb for 50 tickets and returning to Sweet Sam.">
+A good run in **Firefly** can get you out of a tight spot in **Sweet Sam**. In this clip, a score of 15,350 earns 61 tickets. Spend 50 on a **Smoke Bomb** and you can press **Space** once per life to hide from the bees for five seconds.
 
-A good run in **Firefly** can get you out of a tight spot in **Sweet Sam**.
-
-The 61 tickets in this clip came from a 15,350-point Firefly run. At the counter, 50 buy a **Smoke Bomb** for Sweet Sam. Now you can press **Space** once per life to hide from the bees for five seconds.
+<p align="center">
+  <img src="docs/media/hub.gif" width="480" alt="Walking from Firefly to the prize counter, buying a Smoke Bomb for 50 tickets and returning to Sweet Sam.">
+</p>
 
 Each cabinet has three prizes. Once you buy one, it hangs on the wall by that cabinet and works on every future run.
 
 Saving up for something? Press **P** at the counter to pin a prize. The payout screen will show how close you are.
-
-<br clear="right">
 
 ## How to play
 
